@@ -2,7 +2,7 @@ import { Locator, Page, expect } from "@playwright/test";
 import PractitionerBasePage from "../base/practitionerBasePage";
 import { env } from "../../../config/env";
 
-const SET_UP_LINK = "Set up online check ins";
+const SET_UP_LINK = "Check eligibility";
 const MANAGE_LINK = /Manage online check ins|View all online check in details/;
 
 export default class OverviewPage extends PractitionerBasePage {
