@@ -91,3 +91,28 @@ export const deleteAssignedQuestions = async (
     });
     await assertOk(response, `Delete assigned questions for ${crn}`);
   });
+export interface UpcomingCheckin {
+  expectedCheckinDate: string | null;
+  /** SCHEDULED or CREATED check in for that date, once it exists */
+  checkinUuid: string | null;
+  questions: string[];
+}
+export const getUpcomingCheckin = async (
+  crn: string,
+  token: string,
+): Promise<UpcomingCheckin> =>
+  withApiContext<UpcomingCheckin>(async (ctx) => {
+    const response = await ctx.get(
+      `/v2/questions/upcoming/${crn}/offender-questions`,
+      { headers: authHeader(token), params: { language: "en-GB" } },
+    );
+    await assertOk(response, `Get upcoming check in for ${crn}`);
+    const body = await response.json();
+    return {
+      expectedCheckinDate: body.expectedCheckinDate ?? null,
+      checkinUuid: body.checkinUuid ?? null,
+      questions: (body.questions ?? []).map(
+        (q: { question: string }) => q.question,
+      ),
+    };
+  });
