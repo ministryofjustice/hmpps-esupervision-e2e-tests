@@ -151,6 +151,15 @@ export default class DeliusOffenderJourney {
       await createCommunityEvent(this.page, {
         crn,
         date: convictionDate,
+        // Fixed non-sexual offence. Without it Delius picks a random one, and a sexual
+        // offence makes OASys require 1.33-1.46, which fails Sign & Lock.
+        event: {
+          appearanceType: "Sentence",
+          outcome: "SA2020 Community Order",
+          length: "6",
+          mainOffence: "Stealing by an employee - 04100",
+          subOffence: "Stealing by an employee - 04100",
+        },
       });
     } else {
       await expect(this.offenderRecordPage.caseSummary()).toContainText(

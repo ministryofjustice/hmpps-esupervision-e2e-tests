@@ -5,19 +5,28 @@ export default class SignInPage {
   constructor(private readonly page: Page) {}
 
   usernameField(): Locator {
-    return this.page.locator("#username");
+    return this.page.locator("#username,#j_username");
   }
 
   passwordField(): Locator {
-    return this.page.locator("#password");
+    return this.page.locator("#password,#j_password");
   }
 
   submitButton(): Locator {
     return this.page.locator("#submit");
   }
 
+  nonHmppsStaffOption(): Locator {
+    return this.page.locator("#sign-in-other");
+  }
+
   async completeSignIn(): Promise<void> {
     await expect(this.page).toHaveTitle(/HMPPS Digital Services - Sign in/);
+    // HMPPS Auth sometimes shows a choice screen before the username box
+    await this.usernameField().or(this.nonHmppsStaffOption()).first().waitFor();
+    if (await this.nonHmppsStaffOption().isVisible()) {
+      await this.nonHmppsStaffOption().click();
+    }
     await this.usernameField().fill(env.deliusUsername());
     await this.passwordField().fill(env.deliusPassword());
     await this.submitButton().click();
