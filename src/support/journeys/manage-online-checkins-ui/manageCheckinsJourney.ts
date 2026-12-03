@@ -137,10 +137,14 @@ export default class ManageCheckInsJourney {
     });
   }
 
-  async cancelCheckIn(crn: string, reason: string): Promise<void> {
-    await test.step(`Cancel the open check in for ${crn}`, async () => {
+  async cancelCheckIn(
+    crn: string,
+    reason: string,
+    sensitive = true,
+  ): Promise<void> {
+    await test.step(`Cancel the upcoming check in for ${crn}`, async () => {
       await this.openCancelCheckIn(crn);
-      await this.pages.cancelCheckin.completePage(reason);
+      await this.pages.cancelCheckin.completePage(reason, sensitive);
       await this.pages.manage.assertOnPage();
     });
   }

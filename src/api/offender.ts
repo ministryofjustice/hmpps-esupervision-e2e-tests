@@ -76,6 +76,8 @@ export const findSupervisionPackageStatus = async (
   });
 
 export interface CheckinScheduleOpts {
+  /** SCHEDULED by default; AD_HOC has nothing booked */
+  mode?: "SCHEDULED" | "AD_HOC";
   firstCheckin?: string;
   checkinInterval?: string;
   contactPreference?: "PHONE" | "EMAIL";
@@ -101,13 +103,16 @@ export const reactivateOffender = async (
         data: {
           requestedBy,
           reason: "E2E test",
-          checkinSchedule: {
-            requestedBy,
-            firstCheckin: opts.firstCheckin ?? isoDateString(today),
-            checkinInterval: opts.checkinInterval ?? "WEEKLY",
-            // restore weekly check ins for the next run, even if a test left this CRN on ad hoc
-            mode: "SCHEDULED",
-          },
+          checkinSchedule:
+            opts.mode === "AD_HOC"
+              ? { requestedBy, mode: "AD_HOC" }
+              : {
+                  requestedBy,
+                  firstCheckin: opts.firstCheckin ?? isoDateString(today),
+                  checkinInterval: opts.checkinInterval ?? "WEEKLY",
+                  // restore weekly check ins for the next run, even if a test left this CRN on ad hoc
+                  mode: "SCHEDULED",
+                },
           // Default: no programme, no device restriction, no youth sentence
           eligibilityAnswers: opts.eligibilityAnswers ?? {
             accreditedProgramme: false,

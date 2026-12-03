@@ -1,6 +1,11 @@
 import { expect } from "@playwright/test";
 import { getToken } from "../../api/auth";
-import { getOffenderByCrn, reactivateOffender } from "../../api/offender";
+import {
+  CheckinScheduleOpts,
+  deactivateOffender,
+  getOffenderByCrn,
+  reactivateOffender,
+} from "../../api/offender";
 import { dueDateString, isoDateString, today } from "./date";
 import {
   cancelCheckin,
@@ -8,6 +13,7 @@ import {
   listOffenderCheckins,
 } from "../../api/checkin";
 import { env } from "../../config/env";
+import { DateTime } from "luxon";
 
 /**
  * Reactivate the CRN if a previous run left it INACTIVE, so the stop/restart spec
@@ -61,3 +67,39 @@ export const openNewCheckinDueToday = async (
   await cancelOpenCheckins(crn, token, "E2E clean-up before cancel test");
   return createEsupervisionCheckin(crn, dueDateString(today), token);
 };
+/** Stops and restarts check ins (this also frees cancelled dates) */
+const restartCheckins = async (
+  crn: string,
+  opts: CheckinScheduleOpts,
+  reason: string,
+): Promise<void> => {
+  const token = await getToken();
+  const offender = await getOffenderByCrn(crn, token);
+  if (offender.status !== "INACTIVE") {
+    await deactivateOffender(offender.uuid, token, reason);
+  }
+  await reactivateOffender(offender.uuid, token, {
+    contactPreference: "EMAIL",
+    ...opts,
+  });
+};
+export const restartWeekly = (
+  crn: string,
+  firstCheckinDaysAhead: number,
+  reason = "E2E reset",
+): Promise<void> =>
+  restartCheckins(
+    crn,
+    {
+      firstCheckin: isoDateString(
+        DateTime.now().plus({ days: firstCheckinDaysAhead }),
+      ),
+      checkinInterval: "WEEKLY",
+    },
+    reason,
+  );
+/** Ad hoc with nothing booked */
+export const restartAdHoc = (
+  crn: string,
+  reason = "E2E reset",
+): Promise<void> => restartCheckins(crn, { mode: "AD_HOC" }, reason);
