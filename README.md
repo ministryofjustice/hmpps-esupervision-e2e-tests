@@ -67,9 +67,9 @@ no webcam is needed locally or in CI.
 
 ## Test Data
 
-A standard `npm run test` run creates five new offenders: three scenarios in
+A standard `npm run test` run creates six new offenders: three scenarios in
 `new-offender-online-checkin.spec.ts`, one Welsh E2E offender, and one
-fallback-video offender. Manage UI tests reuse configured CRNs. New-offender
+fallback-video offender and one shared by `cancel-checkin.spec.ts`. Manage UI tests reuse configured CRNs. New-offender
 setup creates a Delius case/event, completes an OASys Layer 1 assessment, and
 waits for tier calculation; this requires `OASYS_URL`, `OASYS_USERNAME`, and
 `OASYS_PASSWORD`.
@@ -82,7 +82,8 @@ waits for tier calculation; this requires `OASYS_URL`, `OASYS_USERNAME`, and
 | Tier/setup journeys | Reuse `TEST_TIER_A_CRN` through `TEST_TIER_G_CRN`; each standard tier CRN must have its matching tier, an active supervision package, be outside the final third, and have no check-in setup. Setup date-validation tests use Tier G and do not submit setup. |
 | Stop/restart | Uses `TEST_MPOP_STOP_RESTART_CRN` which needs 2+ active sentences; the fixture ensures the check-in is active before stopping and restarting it. The ad hoc tests in this spec switch the CRN to ad hoc; `afterAll` stops and restarts it on weekly check ins through the API, so each run starts from the same state. |
 | Restart (accredited programme) | Uses `TEST_RESTART_ACCREDITED_CRN`: a Tier A/B case with check ins set up, not in early engagement, with an email address in NDelius. `beforeAll` stops it through the API if it is active, so the test can restart it through the accredited programme route. |
-| Ad hoc validation and cancellation | Reuses `TEST_ADHOC_CRN`: configured for ad hoc check-ins with nothing booked. Validation tests never submit a valid date. `cancel-checkin.spec.ts` cancels stale open check-ins, creates and cancels one due today, and uses `afterAll` to cancel any remaining open check-ins through the API, leaving nothing booked. |
+| Ad hoc validation and cancellation | Reuses `TEST_ADHOC_CRN`: configured for ad hoc check-ins with nothing booked. Validation tests never submit a valid date. |
+| Cancel check ins | `cancel-checkin.spec.ts` creates one new offender in `beforeAll`, shared by all its tests (serial). Each test restarts check ins (weekly or adhoc) before cancelling. The CRN is linked to every test, so it is kept if any test fails. |
 | Eligibility (not eligible on data) | `TEST_NO_ACTIVE_SENTENCE_CRN`, `TEST_IN_RESET_CRN`, `TEST_RECALLED_CRN`, `TEST_PROVISIONAL_TIER_CRN` and `TEST_UNALLOCATED_CRN`: each in that state (no active sentence, contact suspended, recalled, provisional tier, no practitioner allocated) and never set up. |
 | Eligibility (pilot practitioner) | `TEST_NO_PILOT_TIER_A_CRN` and `TEST_NO_PILOT_TIER_C_CRN`: Tier A and C, allocated to a practitioner (with an NDelius username) who has never had a pilot case, and never set up. The "pilot practitioner" tests mark `TEST_MANAGE_CRN` as a pilot case through a test support endpoint, so they only run in dev, and set it back to not a pilot case afterwards. |
 | Sentence selection | Reuses `TEST_TIER_G_CRN` and `TEST_MANAGE_CRN`; both need 2+ active sentences with different end dates. Setup is never submitted, and the manage test puts the original sentence back. |

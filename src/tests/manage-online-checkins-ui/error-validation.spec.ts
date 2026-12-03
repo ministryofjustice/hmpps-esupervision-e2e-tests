@@ -4,8 +4,6 @@ import ManageCheckInsJourney from "../../support/journeys/manage-online-checkins
 import SetupOnlineCheckinsJourney from "../../support/journeys/manage-online-checkins-ui/setupOnlineCheckinsJourney";
 import { FrequencyOptions } from "../../support/pages/manage-online-checkins-ui/checkInFrequencyPage";
 import { firstCheckinDateString } from "../../support/utils/date";
-import { getToken } from "../../api/auth";
-import { cancelOpenCheckins } from "../../support/utils/activeCheckin";
 import { ManageCheckinsPages } from "../../support/pages/manage-online-checkins-ui/manageCheckinsPages";
 import { openExistingTierSetup } from "../../support/fixtures/existingTierCase";
 import {
@@ -251,13 +249,6 @@ test.describe("Validation errors", () => {
 });
 // TEST_ADHOC_CRN is set up as adhoc with nothing booked
 test.describe("Schedule an ad hoc check in ", () => {
-  test.beforeAll(async () => {
-    await cancelOpenCheckins(
-      adhocCrn,
-      await getToken(),
-      "E2E clean-up before ad hoc validation",
-    );
-  });
   test("shows errors for an empty, wrongly formatted or past date", async ({
     page,
   }) => {

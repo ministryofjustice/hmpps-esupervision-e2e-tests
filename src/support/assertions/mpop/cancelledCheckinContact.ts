@@ -100,7 +100,7 @@ export const assertMpopCancelledContact = async (
 ): Promise<void> => {
   await test.step("MPOP shows the same contact as Online check in cancelled", async () => {
     const activityLog = new ActivityLogPage(page);
-    const dueDate = today.plus({ days: dueDaysAhead });
+    const dueDate = DateTime.now().plus({ days: dueDaysAhead });
     // Find this test's contact by its reason
     let row: FoundRow = { count: 0, pageIndex: 0, rowIndex: 0, text: "" };
     await expect(async () => {

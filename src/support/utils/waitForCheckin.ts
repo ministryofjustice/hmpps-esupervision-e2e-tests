@@ -7,7 +7,7 @@ import {
 import { getOffenderByCrn } from "../../api/offender";
 import { env } from "../../config/env";
 import { DateTime } from "luxon";
-import { isoDateString, today } from "./date";
+import { isoDateString } from "./date";
 export const waitForAwaitingCheckinUuid = async (
   crn: string,
   token: string,

@@ -49,7 +49,7 @@ test.beforeAll(async ({ browser }) => {
     await page.close();
   }
 });
-test.beforeEach(async ({ browser }) => {
+test.beforeEach(async () => {
   await attachCreatedCrn(test.info(), crn);
 });
 const assertNothingBooked = async (page: Page, crn: string): Promise<void> => {
