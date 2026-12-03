@@ -23,6 +23,8 @@ import {
   firstCheckinDateString,
 } from "../../support/utils/date";
 import { waitForUpcomingCheckinUuid } from "../../support/utils/waitForCheckin";
+import { attachCreatedCrn } from "../../support/utils/createdCrns";
+
 const REASON_REQUIRED = "Enter reason for cancelling";
 const SENSITIVE_REQUIRED =
   "Select if the reason for cancelling includes sensitive information";
@@ -46,6 +48,9 @@ test.beforeAll(async ({ browser }) => {
   } finally {
     await page.close();
   }
+});
+test.beforeEach(async ({ browser }) => {
+  await attachCreatedCrn(test.info(), crn);
 });
 const assertNothingBooked = async (page: Page, crn: string): Promise<void> => {
   await test.step("Nothing booked afterwards", async () => {

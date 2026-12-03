@@ -2,7 +2,7 @@ import { expect, Page, test } from "@playwright/test";
 import { DateTime } from "luxon";
 import ActivityLogPage from "../../pages/mpop/activityLogPage";
 import CancelledCheckinContactPage from "../../pages/mpop/cancelledCheckinContactPage";
-import { displayedCheckinDatePattern, today } from "../../utils/date";
+import { displayedCheckinDatePattern } from "../../utils/date";
 // Checks the contact in MPOP's activity log (MPOP shows NDelius contacts).
 // NDelius updates are slow, so these checks retry.
 const CONTACT_RETRY = { timeout: 90000, intervals: [3000, 5000, 10000] };
@@ -73,7 +73,7 @@ export const assertMpopCheckinContact = async (
 ): Promise<void> => {
   await test.step("MPOP shows the check in contact before it is cancelled", async () => {
     const activityLog = new ActivityLogPage(page);
-    const dueDate = today.plus({ days: dueDaysAhead });
+    const dueDate = DateTime.now().plus({ days: dueDaysAhead });
     await expect(async () => {
       const count = await countOnDate(activityLog, crn, dueDate, () =>
         activityLog.checkinContactLinks(checkinUuid).count(),

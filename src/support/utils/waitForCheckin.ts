@@ -6,6 +6,7 @@ import {
 } from "../../api/checkin";
 import { getOffenderByCrn } from "../../api/offender";
 import { env } from "../../config/env";
+import { DateTime } from "luxon";
 import { isoDateString, today } from "./date";
 export const waitForAwaitingCheckinUuid = async (
   crn: string,
@@ -44,7 +45,7 @@ export const waitForUpcomingCheckinUuid = async (
   daysAhead: number,
   status: "SCHEDULED" | "CREATED",
 ): Promise<string> => {
-  const dueDate = isoDateString(today.plus({ days: daysAhead }));
+  const dueDate = isoDateString(DateTime.now().plus({ days: daysAhead }));
   let checkinUuid = "";
   await expect
     .poll(

@@ -13,6 +13,7 @@ import {
   listOffenderCheckins,
 } from "../../api/checkin";
 import { env } from "../../config/env";
+import { DateTime } from "luxon";
 
 /**
  * Reactivate the CRN if a previous run left it INACTIVE, so the stop/restart spec
@@ -90,7 +91,9 @@ export const restartWeekly = (
   restartCheckins(
     crn,
     {
-      firstCheckin: isoDateString(today.plus({ days: firstCheckinDaysAhead })),
+      firstCheckin: isoDateString(
+        DateTime.now().plus({ days: firstCheckinDaysAhead }),
+      ),
       checkinInterval: "WEEKLY",
     },
     reason,
