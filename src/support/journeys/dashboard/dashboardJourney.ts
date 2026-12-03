@@ -13,6 +13,7 @@ import {
 } from "../../../data/dashboard/filters";
 import { type YearMonth } from "../../utils/dashboard/yearMonth";
 import { DASHBOARD_STORAGE_STATE } from "../../utils/paths";
+import SignInPage from "../../pages/base/signInPage";
 
 const baseUrl = (): string => env.dashboardUrl();
 
@@ -25,15 +26,15 @@ export default class DashboardJourney {
 
   async submitSignIn(username: string, password: string): Promise<void> {
     await expect(this.page).toHaveTitle(/HMPPS Digital Services - Sign in/);
-    await this.page.fill("#username", username);
-    await this.page.fill("#password", password);
+    await this.page.fill("#username,#j_username", username);
+    await this.page.fill("#password,#j_password", password);
     await this.page.click("#submit");
   }
 
   async signIn(): Promise<DashboardPages> {
     await test.step("Sign in and open the data dashboard", async () => {
       await this.gotoDashboard();
-      await this.submitSignIn(env.deliusUsername(), env.deliusPassword());
+      await new SignInPage(this.page).completeSignIn();
       await this.pages.overall.assertOnPage();
       await this.page.context().storageState({ path: DASHBOARD_STORAGE_STATE });
     });
