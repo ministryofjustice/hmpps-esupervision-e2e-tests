@@ -1,161 +1,244 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "../../utils/dashboard/dashboardTest";
 import { DashboardPages } from "../../pages/dashboard/dashboardPages";
 import {
-  DURATION_FORMAT,
-  NUMBER_FORMAT,
-  OVERALL_NO_PERCENTAGE,
-  PERCENTAGE_FORMAT,
-} from "../../../data/dashboard/formats";
-import {
-  DURATION_ROWS,
-  ROW_ACTIVE,
-  ROW_CHECKINS_COMPLETED,
-  ROW_CHECKINS_NOT_COMPLETED,
-  ROW_SIGNED_UP,
-  ROW_STOPPED,
-} from "../../../data/dashboard/rows";
-import {
-  FEEDBACK_NOT_ANSWERED_ROW,
-  FEEDBACK_TABLE_ROWS,
-  FEEDBACK_TOTAL_ROW,
-  type OverallTableSpec,
-  TABLE_CHECKINS,
-  TABLE_FEEDBACK_RESPONSES,
-  TABLE_PEOPLE,
-} from "../../../data/dashboard/tables";
-import { parseCount } from "../../utils/dashboard/dashboardStatsValues";
-import {
-  answeredDenominator,
-  assertPercentageMatchesCount,
+  assertNoBrokenValues,
   rowNamed,
 } from "../../utils/dashboard/dashboardTables";
+import { parseCount } from "../../utils/dashboard/dashboardStatsValues";
+import { assertPercentageMatchesCount } from "../../utils/dashboard/dashboardTables";
+import {
+  STATISTICS_CARDS,
+  STATISTICS_FORMATS,
+  STATISTICS_NOT_AVAILABLE,
+  STATISTICS_PAGE,
+  STATISTICS_PEOPLE_CARD_RELATION,
+  STATISTICS_TABS,
+  STATISTICS_TIME_ORDER,
+  type StatisticsTab,
+} from "../../../data/dashboard/statisticsDashboard";
 
-export const assertTableRenders = async (
+export const assertStatisticsTab = async (
+  page: Page,
   pages: DashboardPages,
-  {
-    caption,
-    rows,
-    hasPercentageColumn,
-    rowsWithoutPercentage,
-  }: OverallTableSpec,
+  tab: StatisticsTab,
 ): Promise<void> => {
-  await test.step(`"${caption}" table`, async () => {
-    const table = pages.overall.table(caption);
-    await expect(table.locator(), `${caption} table`).toBeVisible();
-    expect(await table.rowLabels(), `${caption} rows`).toEqual(rows);
-
-    for (const label of rows) {
-      await expect(table.totalCell(label), `${caption} / ${label}`).toHaveText(
-        DURATION_ROWS.includes(label) ? DURATION_FORMAT : NUMBER_FORMAT,
-      );
-
-      if (!hasPercentageColumn) continue;
-
-      await expect(
-        table.percentageCell(label),
-        `${caption} / ${label} percentage`,
-      ).toHaveText(
-        rowsWithoutPercentage.includes(label)
-          ? OVERALL_NO_PERCENTAGE
-          : PERCENTAGE_FORMAT,
-      );
-    }
-  });
-};
-
-export const assertPeopleTable = async (
-  pages: DashboardPages,
-): Promise<void> => {
-  const rows = await pages.overall.table(TABLE_PEOPLE).rowValues();
-  const signedUp = parseCount(
-    rowNamed(rows, ROW_SIGNED_UP, TABLE_PEOPLE).total,
-  );
-  const active = rowNamed(rows, ROW_ACTIVE, TABLE_PEOPLE);
-  const stopped = rowNamed(rows, ROW_STOPPED, TABLE_PEOPLE);
-
-  await test.step("active plus stopped equals the number signed up", async () => {
-    expect(
-      parseCount(active.total) + parseCount(stopped.total),
-      "active plus stopped does not equal the number signed up",
-    ).toEqual(signedUp);
-  });
-
-  await test.step("no count is negative", async () => {
-    for (const row of [active, stopped]) {
-      expect(
-        parseCount(row.total),
-        `${row.label} is negative (${row.total})`,
-      ).toBeGreaterThanOrEqual(0);
-    }
-  });
-
-  await test.step("percentages match their own counts", async () => {
-    for (const row of [active, stopped]) {
-      assertPercentageMatchesCount(row, signedUp, TABLE_PEOPLE);
-    }
-  });
-};
-
-export const assertCheckInTable = async (
-  pages: DashboardPages,
-): Promise<void> => {
-  await test.step("check-in percentages match their own counts", async () => {
-    const rows = await pages.overall.table(TABLE_CHECKINS).rowValues();
-    const completed = rowNamed(rows, ROW_CHECKINS_COMPLETED, TABLE_CHECKINS);
-    const notCompleted = rowNamed(
-      rows,
-      ROW_CHECKINS_NOT_COMPLETED,
-      TABLE_CHECKINS,
+  await test.step(`"${tab.visibleLabel}" tab displays its configured tables`, async () => {
+    await expect(
+      page.getByRole("heading", { name: STATISTICS_PAGE.keyDataHeading }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: STATISTICS_PAGE.themesHeading }),
+    ).toBeVisible();
+    await expect(pages.overall.lastUpdated()).toContainText(
+      STATISTICS_PAGE.updatedAtFormat,
     );
-    const due = parseCount(completed.total) + parseCount(notCompleted.total);
-    for (const row of [completed, notCompleted]) {
-      assertPercentageMatchesCount(row, due, TABLE_CHECKINS);
+
+    for (const card of STATISTICS_CARDS) {
+      await expect(
+        pages.overall.card(card.label),
+        `${card.label} card should be visible`,
+      ).toBeVisible();
+      await expect(
+        pages.overall.cardValue(card.label),
+        `${card.label} should be formatted as a whole-number count`,
+      ).toHaveText(STATISTICS_FORMATS[card.valueFormat]);
     }
+
+    const themeTab = pages.overall.themeTab(tab);
+    await expect(themeTab).toContainText(tab.visibleLabel);
+    await themeTab.click();
+    const panel = pages.overall.themePanel(tab);
+    await expect(panel).toBeVisible();
+    const visiblePanels = page.locator(".govuk-tabs__panel:visible");
+    await expect(visiblePanels).toHaveCount(1);
+    await expect(visiblePanels).toHaveAttribute("id", tab.id);
+    await expect(panel.locator("h2")).toContainText(
+      `${tab.heading}, tab ${tab.position} of ${STATISTICS_TABS.length}`,
+    );
+
+    const panelTables = panel.locator("table.govuk-table");
+    await expect(panelTables).toHaveCount(tab.tables.length);
+
+    for (const spec of tab.tables) {
+      await test.step(`"${spec.caption}" table has the expected rows and formats`, async () => {
+        const table = pages.overall.table(spec.caption, panel);
+        await expect(table.locator(), `${spec.caption} table`).toBeVisible();
+        expect(
+          await table.columnHeadings(),
+          `${spec.caption} headings`,
+        ).toEqual(["", spec.valueHeading, spec.percentageHeading]);
+        expect(await table.rowLabels(), `${spec.caption} rows`).toEqual(
+          spec.rows.map((row) => row.label),
+        );
+        const rowValues = await table.rowValues();
+
+        for (const row of spec.rows) {
+          const value = table.totalCell(row.label);
+          if (row.valueFormat === "notAvailable") {
+            await expect(value, `${spec.caption} / ${row.label}`).toHaveText(
+              STATISTICS_NOT_AVAILABLE,
+            );
+          } else {
+            await expect(value, `${spec.caption} / ${row.label}`).toHaveText(
+              STATISTICS_FORMATS[row.valueFormat],
+            );
+          }
+
+          const percentage = table.percentageCell(row.label);
+          if (row.percentageFormat === "notAvailable") {
+            await expect(
+              percentage,
+              `${spec.caption} / ${row.label} percentage`,
+            ).toHaveText(STATISTICS_NOT_AVAILABLE);
+          } else if (row.percentageFormat === "blank") {
+            await expect(
+              percentage,
+              `${spec.caption} / ${row.label} percentage`,
+            ).toHaveText("");
+          } else {
+            await expect(
+              percentage,
+              `${spec.caption} / ${row.label} percentage`,
+            ).toHaveText(STATISTICS_FORMATS.percentage);
+            let denominator: number;
+            if (spec.percentageDenominatorRows?.length) {
+              denominator = spec.percentageDenominatorRows.reduce(
+                (sum, label) =>
+                  sum +
+                  parseCount(rowNamed(rowValues, label, spec.caption).total),
+                0,
+              );
+            } else if (spec.percentageDenominatorTable) {
+              const denominatorTable = pages.overall.table(
+                spec.percentageDenominatorTable.caption,
+              );
+              denominator = parseCount(
+                await denominatorTable
+                  .totalCell(spec.percentageDenominatorTable.row)
+                  .innerText(),
+              );
+            } else {
+              throw new Error(
+                `${spec.caption} / ${row.label} has a percentage but no denominator is configured`,
+              );
+            }
+            assertPercentageMatchesCount(
+              rowNamed(rowValues, row.label, spec.caption),
+              denominator,
+              spec.caption,
+            );
+          }
+        }
+      });
+    }
+
+    if (tab.id === "time") {
+      await assertP90TimeNotBelowMedian(pages);
+    }
+
+    await assertNoBrokenValues(page);
   });
 };
 
-export const assertFeedbackTables = async (
+export const statisticsCountSnapshot = async (
+  pages: DashboardPages,
+): Promise<Record<string, number>> => {
+  const counts: Record<string, number> = {};
+
+  const cards = await statisticsCardSnapshot(pages);
+  for (const [label, value] of Object.entries(cards)) {
+    counts[`card:${label}`] = value;
+  }
+
+  for (const tab of STATISTICS_TABS) {
+    const panel = pages.overall.themePanel(tab);
+    for (const spec of tab.tables) {
+      const table = pages.overall.table(spec.caption, panel);
+      for (const row of spec.rows.filter(
+        (candidate) => candidate.valueFormat === "count",
+      )) {
+        counts[`${tab.id}:${spec.caption}:${row.label}`] = parseCount(
+          (await table.totalCell(row.label).textContent()) ?? "",
+        );
+      }
+    }
+  }
+
+  return counts;
+};
+
+export const statisticsCardSnapshot = async (
+  pages: DashboardPages,
+): Promise<Record<string, number>> => {
+  const counts: Record<string, number> = {};
+  for (const card of STATISTICS_CARDS) {
+    counts[card.label] = parseCount(
+      (await pages.overall.cardValue(card.label).textContent()) ?? "",
+    );
+  }
+  return counts;
+};
+
+export const assertKeyCardsMatchTables = async (
   pages: DashboardPages,
 ): Promise<void> => {
-  const responses = parseCount(
-    await pages.overall
-      .table(TABLE_FEEDBACK_RESPONSES)
-      .totalCell(FEEDBACK_TOTAL_ROW)
-      .innerText(),
-  );
-
-  for (const { caption, multiSelect, newQuestion } of FEEDBACK_TABLE_ROWS) {
-    await test.step(`"${caption}" answers agree with the number of responses`, async () => {
-      const rows = await pages.overall.table(caption).rowValues();
-      const notAnswered = parseCount(
-        rowNamed(rows, FEEDBACK_NOT_ANSWERED_ROW, caption).total,
-      );
-      const answered = answeredDenominator(rows, FEEDBACK_NOT_ANSWERED_ROW);
-      for (const row of rows) {
-        if (row.label === FEEDBACK_NOT_ANSWERED_ROW) continue;
-        assertPercentageMatchesCount(row, answered, caption);
-      }
-      if (multiSelect) {
-        expect(
-          answered + notAnswered,
-          `${caption} counts add up to fewer than the number of responses`,
-        ).toBeGreaterThanOrEqual(responses);
-        expect(
-          answered,
-          `${caption} counts add up to more answers than there are options to give`,
-        ).toBeLessThanOrEqual(responses * (rows.length - 1));
-      } else if (newQuestion) {
-        expect(
-          answered + notAnswered,
-          `${caption} counts add up to more than the number of responses`,
-        ).toBeLessThanOrEqual(responses);
-      } else {
-        expect(
-          answered + notAnswered,
-          `${caption} rows do not add up to the number of responses`,
-        ).toEqual(responses);
-      }
-    });
+  for (const card of STATISTICS_CARDS.filter((candidate) => candidate.table)) {
+    const table = pages.overall.table(card.table!.caption);
+    expect(
+      parseCount(await table.totalCell(card.table!.row).innerText()),
+      `${card.label} card should match ${card.table!.caption} / ${card.table!.row}`,
+    ).toEqual(
+      parseCount(
+        (await pages.overall.cardValue(card.label).innerText()).trim(),
+      ),
+    );
   }
 };
+
+export const assertPeopleCardsReconcile = async (
+  pages: DashboardPages,
+): Promise<void> => {
+  const cards = await statisticsCardSnapshot(pages);
+  expect(
+    cards[STATISTICS_PEOPLE_CARD_RELATION.active] +
+      cards[STATISTICS_PEOPLE_CARD_RELATION.stopped],
+    "active plus stopped people should equal people signed up",
+  ).toEqual(cards[STATISTICS_PEOPLE_CARD_RELATION.signedUp]);
+};
+
+const durationInSeconds = (value: string): number => {
+  const match = value.match(/^(\d+)h\s+(\d+)m\s+(\d+)s$/);
+  if (!match) throw new Error(`Unexpected duration format: "${value}"`);
+  return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+};
+
+export const assertP90TimeNotBelowMedian = async (
+  pages: DashboardPages,
+): Promise<void> => {
+  const table = pages.overall.table(STATISTICS_TIME_ORDER.table);
+  const p90 = (
+    await table.totalCell(STATISTICS_TIME_ORDER.p90).innerText()
+  ).trim();
+  const median = (
+    await table.totalCell(STATISTICS_TIME_ORDER.median).innerText()
+  ).trim();
+  const p90Unavailable = p90 === STATISTICS_NOT_AVAILABLE;
+  const medianUnavailable = median === STATISTICS_NOT_AVAILABLE;
+
+  expect(
+    p90Unavailable,
+    "P90 and median completion times should both be available or both be unavailable",
+  ).toBe(medianUnavailable);
+  if (p90Unavailable) return;
+
+  expect(
+    durationInSeconds(p90),
+    "the 90th-percentile completion time should not be less than the median",
+  ).toBeGreaterThanOrEqual(durationInSeconds(median));
+};
+
+export const statisticsUpdatedAt = async (
+  pages: DashboardPages,
+): Promise<string> =>
+  (await pages.overall.lastUpdated().innerText()).replace(/\s+/g, " ").trim();
