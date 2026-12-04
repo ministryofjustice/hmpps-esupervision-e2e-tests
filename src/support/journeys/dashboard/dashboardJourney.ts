@@ -1,16 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { env } from "../../../config/env";
-import type DashboardBasePage from "../../pages/base/dashboardBasePage";
 import { DashboardPages } from "../../pages/dashboard/dashboardPages";
-import {
-  type DashboardTab,
-  DATA_DASHBOARD_PATH,
-  REGION_DASHBOARD_PATH,
-} from "../../../data/dashboard/routes";
-import {
-  QUERY_MONTH_FROM,
-  QUERY_MONTH_TO,
-} from "../../../data/dashboard/filters";
+import { DATA_DASHBOARD_PATH } from "../../../data/dashboard/routes";
+import { STATISTICS_FILTERS } from "../../../data/dashboard/statisticsDashboard";
 import { type YearMonth } from "../../utils/dashboard/yearMonth";
 import { DASHBOARD_STORAGE_STATE } from "../../utils/paths";
 import SignInPage from "../../pages/base/signInPage";
@@ -45,11 +37,15 @@ export default class DashboardJourney {
     path: string,
     monthFrom?: YearMonth,
     monthTo?: YearMonth,
+    region?: string,
   ): string {
-    if (!monthFrom && !monthTo) return path;
+    if (!monthFrom && !monthTo && region === undefined) return path;
     const params = new URLSearchParams();
-    if (monthFrom) params.set(QUERY_MONTH_FROM, monthFrom);
-    if (monthTo) params.set(QUERY_MONTH_TO, monthTo);
+    if (monthFrom)
+      params.set(STATISTICS_FILTERS.monthFromQueryParam, monthFrom);
+    if (monthTo) params.set(STATISTICS_FILTERS.monthToQueryParam, monthTo);
+    if (region !== undefined)
+      params.set(STATISTICS_FILTERS.regionQueryParam, region);
     return `${path}?${params.toString()}`;
   }
 
@@ -60,59 +56,15 @@ export default class DashboardJourney {
   async openOverall(
     monthFrom?: YearMonth,
     monthTo?: YearMonth,
+    region?: string,
   ): Promise<DashboardPages> {
     await this.page.goto(
       new URL(
-        this.url(DATA_DASHBOARD_PATH, monthFrom, monthTo),
+        this.url(DATA_DASHBOARD_PATH, monthFrom, monthTo, region),
         baseUrl(),
       ).toString(),
     );
     await this.pages.overall.assertOnPage();
     return this.pages;
-  }
-
-  async openByRegion(
-    monthFrom?: YearMonth,
-    monthTo?: YearMonth,
-  ): Promise<DashboardPages> {
-    await this.page.goto(
-      new URL(
-        this.url(REGION_DASHBOARD_PATH, monthFrom, monthTo),
-        baseUrl(),
-      ).toString(),
-    );
-    await this.pages.region.assertOnPage();
-    return this.pages;
-  }
-
-  private pageFor(tab: DashboardTab): DashboardBasePage {
-    return tab.path === REGION_DASHBOARD_PATH
-      ? this.pages.region
-      : this.pages.overall;
-  }
-
-  async openTab(tab: DashboardTab): Promise<DashboardPages> {
-    await test.step(`Open the "${tab.name}" tab`, async () => {
-      await this.pages.tabs.open(tab.name);
-      await this.page.waitForURL((url) => url.pathname === tab.path);
-      await this.pageFor(tab).assertOnPage();
-    });
-    return this.pages;
-  }
-
-  async applyRange(
-    on: DashboardBasePage,
-    monthFrom: YearMonth,
-    monthTo: YearMonth,
-  ): Promise<void> {
-    await test.step(`Filter ${monthFrom} to ${monthTo}`, async () => {
-      await on.selectMonthRange(monthFrom, monthTo);
-      await on.applyFilters(monthFrom, monthTo);
-      await on.assertOnPage();
-      await expect(
-        on.errorSummary(),
-        `${monthFrom} to ${monthTo} was rejected by the dashboard`,
-      ).toHaveCount(0);
-    });
   }
 }

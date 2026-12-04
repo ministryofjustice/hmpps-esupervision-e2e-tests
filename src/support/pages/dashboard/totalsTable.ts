@@ -10,14 +10,21 @@ const TOTAL_COLUMN = 2;
 const PERCENTAGE_COLUMN = 3;
 
 export default class TotalsTable {
+  private readonly scope: Locator | Page;
+
   constructor(
     private readonly page: Page,
     private readonly caption: string,
-  ) {}
+    scope?: Locator,
+  ) {
+    this.scope = scope ?? page;
+  }
 
   locator(): Locator {
-    return this.page.locator("table.govuk-table").filter({
-      has: this.page.locator("caption", { hasText: exactText(this.caption) }),
+    return this.scope.getByRole("table", {
+      name: this.caption,
+      exact: true,
+      includeHidden: true,
     });
   }
 
@@ -25,14 +32,20 @@ export default class TotalsTable {
     return this.locator()
       .locator("tbody tr")
       .filter({
-        has: this.page.locator("td:first-child", { hasText: exactText(label) }),
+        has: this.page.locator("th:first-child, td:first-child", {
+          hasText: exactText(label),
+        }),
       });
   }
 
   private column(position: number): Promise<string[]> {
     return normalisedTexts(
-      this.locator().locator(`tbody tr td:nth-child(${position})`),
+      this.locator().locator(`tbody tr > *:nth-child(${position})`),
     );
+  }
+
+  columnHeadings(): Promise<string[]> {
+    return normalisedTexts(this.locator().locator("thead tr:first-child > *"));
   }
 
   rowLabels(): Promise<string[]> {
