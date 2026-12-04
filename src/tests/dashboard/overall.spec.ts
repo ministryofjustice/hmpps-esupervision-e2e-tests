@@ -7,16 +7,14 @@ import {
   assertPeopleCardsReconcile,
   assertStatisticsTab,
 } from "../../support/assertions/dashboard/overallAssertions";
-
-test.describe("v2 statistics dashboard theme tabs", () => {
-  test("page shows the headings, last updated time and five key data cards with whole numbers", async ({
+test.describe("Dashboard page", () => {
+  test("shows the headings, last updated time and key data cards", async ({
     page,
   }) => {
     const pages = await new DashboardJourney(page).openOverall();
     await assertPageContent(page, pages);
   });
-
-  test("eight theme tabs render in order with the first panel open by default", async ({
+  test("shows 8 tabs in the right order, with the first tab open", async ({
     page,
   }) => {
     const pages = await new DashboardJourney(page).openOverall();
@@ -26,17 +24,13 @@ test.describe("v2 statistics dashboard theme tabs", () => {
     await expect(page.locator(".govuk-tabs__panel:visible")).toHaveCount(1);
     await expect(pages.overall.themePanel(STATISTICS_TABS[0])).toBeVisible();
   });
-
-  test("key cards match their table values and active plus stopped equals signed up", async ({
-    page,
-  }) => {
+  test("key data cards match the tables and add up", async ({ page }) => {
     const pages = await new DashboardJourney(page).openOverall();
     await assertKeyCardsMatchTables(pages);
     await assertPeopleCardsReconcile(pages);
   });
-
   for (const tab of STATISTICS_TABS) {
-    test(`${tab.visibleLabel} tab displays expected tables, rows, values, and formats`, async ({
+    test(`${tab.visibleLabel} tab shows the right tables and values`, async ({
       page,
     }) => {
       const pages = await new DashboardJourney(page).openOverall();

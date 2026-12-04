@@ -168,7 +168,6 @@ export const STATISTICS_FILTERS = {
   rangeError: "The 'From' month must be before the 'To' month",
   unknownRegion: "ZZZZZZZZZZZZZZZZZZZZ",
 } as const;
-
 export const STATISTICS_TABS: StatisticsTab[] = [
   {
     id: "how-the-service-is-used",
@@ -553,3 +552,18 @@ export const STATISTICS_TABS: StatisticsTab[] = [
     ],
   },
 ];
+
+export type FeedbackResponsesRule =
+  "everyResponse" | "atMostResponses" | "multipleChoice";
+export const FEEDBACK_RESPONSES_RULES: Record<string, FeedbackResponsesRule> = {
+  "How easy was it for the person on probation to use online check ins":
+    "everyResponse",
+  "Does the person on probation believe they are getting the support they need from probation":
+    "everyResponse",
+  "Do online check ins help the person feel supported by probation":
+    "atMostResponses",
+  "Does using online check ins mean the person needs to get in touch with their probation officer less":
+    "atMostResponses",
+  "What parts of online check ins does the person think we could improve":
+    "multipleChoice",
+};

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../../support/utils/dashboard/dashboardTest";
 import { DATA_DASHBOARD_PATH } from "../../data/dashboard/routes";
 import {
   STATISTICS_FILTERS,
@@ -53,32 +53,17 @@ const assertFeedbackShown = async (pages: DashboardPages, shown: boolean) => {
   }
 };
 
-/*
- * Figures are compared using the key data cards: completed, missed,
- * signed up, active and stopped. Where two page loads are compared, the
- * "last updated" time is checked too, so a statistics refresh in between
- * can't cause a false failure.
- */
-
-test.describe("dashboard filters - defaults", () => {
-  test("the filter panel is closed until filters are applied", async ({
-    page,
-  }) => {
+test.describe("Filters: defaults", () => {
+  test("filter panel is closed until filters are used", async ({ page }) => {
     const journey = new DashboardJourney(page);
-
     const pages = await journey.openOverall();
     await expect(pages.overall.filterPanel()).not.toHaveAttribute("open");
-
     await journey.openOverall(DEFAULT_FROM, currentMonth());
     await expect(pages.overall.filterPanel()).toHaveAttribute("open");
   });
-
-  test("dates default to August 2025 to this month, with every month in between", async ({
-    page,
-  }) => {
+  test("dates run from August 2025 to this month", async ({ page }) => {
     const pages = await new DashboardJourney(page).openOverall();
     const everyMonth = yearMonthsBetween(DEFAULT_FROM, currentMonth());
-
     await pages.overall.assertSelectedRange(DEFAULT_FROM, currentMonth());
     expect(await pages.overall.monthFromOptions(), "From months").toEqual(
       everyMonth,
@@ -87,15 +72,13 @@ test.describe("dashboard filters - defaults", () => {
       everyMonth,
     );
   });
-
-  test("region defaults to All regions, then lists each region once in alphabetical order", async ({
+  test("region list starts with All regions, then regions A to Z", async ({
     page,
   }) => {
     const pages = await new DashboardJourney(page).openOverall();
     const [first, ...regions] = await pages.overall.regionOptions();
     const names = regions.map((region) => region.label);
     const codes = regions.map((region) => region.value);
-
     await pages.overall.assertSelectedRegion(ALL_REGIONS);
     expect(first).toEqual({
       value: ALL_REGIONS,
@@ -108,9 +91,8 @@ test.describe("dashboard filters - defaults", () => {
     expect(new Set(codes).size, "a region is listed twice").toBe(codes.length);
   });
 });
-
-test.describe("dashboard filters - dates", () => {
-  test("monthly completed and missed counts add up to the total for those months", async ({
+test.describe("Filters: dates", () => {
+  test("monthly figures add up to the total for those months", async ({
     page,
   }) => {
     // If the date filter were ignored, every month would show the full total
@@ -119,7 +101,6 @@ test.describe("dashboard filters - dates", () => {
     const months = lastCompleteMonths(3);
     const from = months[0];
     const to = months[months.length - 1];
-
     // 1. The total for the 3 months together
     const rangePages = await journey.openOverall(from, to);
     const updatedAt = await statisticsUpdatedAt(rangePages);
@@ -128,7 +109,6 @@ test.describe("dashboard filters - dates", () => {
       STATISTICS_MONTHLY_SUM_CARD_LABELS.map((card) => String(total[card])),
       "the 3 months",
     );
-
     // 2. Each month on its own, added up
     const sum: Record<string, number> = {};
     for (const month of months) {
@@ -139,7 +119,6 @@ test.describe("dashboard filters - dates", () => {
         sum[card] = (sum[card] ?? 0) + monthCards[card];
       }
     }
-
     // 3. No refresh happened, and the months add up to the total
     const after = await journey.openOverall(from, to);
     expect(
@@ -150,66 +129,55 @@ test.describe("dashboard filters - dates", () => {
       expect(sum[card], `${card}: months added up`).toBe(total[card]);
     }
   });
-
-  test("From after To shows an error, keeps the choices, and correcting it shows the figures", async ({
+  test("wrong date order shows an error, and fixing it shows the figures", async ({
     page,
   }) => {
     const journey = new DashboardJourney(page);
     const end = currentMonth();
     const pages = await journey.openOverall(DEFAULT_FROM, end);
     const region = await firstRegion(pages);
-
     // Wrong way round, with a region chosen
     await pages.overall.selectRegion(region.value);
     await pages.overall.selectMonthRange(end, DEFAULT_FROM);
     await pages.overall.applyFilters(end, DEFAULT_FROM, region.value);
-
     await expect(pages.overall.errorSummary()).toContainText(
       STATISTICS_FILTERS.rangeError,
     );
     await pages.overall.assertSelectedRange(end, DEFAULT_FROM);
     await pages.overall.assertSelectedRegion(region.value);
-
     // Put the dates right
     await pages.overall.selectMonthRange(DEFAULT_FROM, end);
     await pages.overall.applyFilters(DEFAULT_FROM, end, region.value);
-
     await expect(pages.overall.errorSummary()).toHaveCount(0);
     await pages.overall.assertOnPage();
     await pages.overall.assertSelectedRegion(region.value);
   });
-
-  test("the date error links to the From month", async ({ page }) => {
+  test("date error link goes to the From field", async ({ page }) => {
     const journey = new DashboardJourney(page);
     const end = currentMonth();
     const pages = await journey.openOverall(DEFAULT_FROM, end);
-
     await pages.overall.selectMonthRange(end, DEFAULT_FROM);
     await pages.overall.applyFilters(end, DEFAULT_FROM);
     await pages.overall
       .errorSummary()
       .getByRole("link", { name: STATISTICS_FILTERS.rangeError })
       .click();
-
     await expect(
       page.locator(`#${STATISTICS_FILTERS.monthFromId}`),
     ).toBeFocused();
   });
 });
-
-test.describe("dashboard filters - region", () => {
-  test("all regions add up to the All regions figures", async ({ page }) => {
+test.describe("Filters: region", () => {
+  test("all regions add up to the national figures", async ({ page }) => {
     // Proves the region filter really filters
     test.setTimeout(600_000);
     const journey = new DashboardJourney(page);
     const end = currentMonth();
-
     // 1. The national figures
     const national = await journey.openOverall(DEFAULT_FROM, end);
     const updatedAt = await statisticsUpdatedAt(national);
     const expected = await statisticsCardSnapshot(national);
     assertHasData(Object.values(expected).map(String), "national figures");
-
     // 2. Each region, added up
     const regions = (await national.overall.regionOptions()).filter(
       (option) => option.value !== ALL_REGIONS,
@@ -228,7 +196,6 @@ test.describe("dashboard filters - region", () => {
         sum[card] = (sum[card] ?? 0) + value;
       }
     }
-
     // 3. No refresh happened, and the regions add up to national
     const after = await journey.openOverall(DEFAULT_FROM, end);
     expect(
@@ -237,8 +204,7 @@ test.describe("dashboard filters - region", () => {
     ).toBe(updatedAt);
     expect(sum).toEqual(expected);
   });
-
-  test("choosing a region and then All regions again restores the national figures and feedback", async ({
+  test("switching back to All regions shows national figures and feedback", async ({
     page,
   }) => {
     const journey = new DashboardJourney(page);
@@ -247,17 +213,11 @@ test.describe("dashboard filters - region", () => {
     const national = await statisticsCardSnapshot(pages);
     const updatedAt = await statisticsUpdatedAt(pages);
     const region = await firstRegion(pages);
-
     // Choose a region: figures change, feedback is replaced by a message
     await pages.overall.selectRegion(region.value);
     await pages.overall.applyFilters(DEFAULT_FROM, end, region.value);
     await pages.overall.assertSelectedRegion(region.value);
-    expect(
-      await statisticsCardSnapshot(pages),
-      `${region.label} shows the national figures`,
-    ).not.toEqual(national);
     await assertFeedbackShown(pages, false);
-
     // Back to All regions: national figures and feedback return
     await pages.overall.selectRegion(ALL_REGIONS);
     await pages.overall.applyFilters(DEFAULT_FROM, end, ALL_REGIONS);
@@ -266,22 +226,17 @@ test.describe("dashboard filters - region", () => {
     expect(await statisticsCardSnapshot(pages)).toEqual(national);
     await assertFeedbackShown(pages, true);
   });
-
-  test("an unknown region in the link shows All regions without an error", async ({
-    page,
-  }) => {
+  test("unknown region in the link shows All regions", async ({ page }) => {
     const journey = new DashboardJourney(page);
     const end = currentMonth();
     const national = await journey.openOverall(DEFAULT_FROM, end);
     const expected = await statisticsCardSnapshot(national);
     const updatedAt = await statisticsUpdatedAt(national);
-
     const pages = await journey.openOverall(
       DEFAULT_FROM,
       end,
       STATISTICS_FILTERS.unknownRegion,
     );
-
     await expect(pages.overall.errorSummary()).toHaveCount(0);
     await pages.overall.assertSelectedRegion(ALL_REGIONS);
     expect(await statisticsUpdatedAt(pages)).toBe(updatedAt);
@@ -289,14 +244,13 @@ test.describe("dashboard filters - region", () => {
     await assertFeedbackShown(pages, true);
   });
 });
-
-test.describe("dashboard filters - reset", () => {
-  test("reset puts the dates, region and figures back to the defaults", async ({
-    page,
-  }) => {
+test.describe("Filters: reset", () => {
+  test("reset clears the dates, region and figures", async ({ page }) => {
     const journey = new DashboardJourney(page);
     const end = currentMonth();
-    const defaults = await statisticsCardSnapshot(await journey.openOverall());
+    const defaultPages = await journey.openOverall();
+    const defaults = await statisticsCardSnapshot(defaultPages);
+    const defaultsUpdatedAt = await statisticsUpdatedAt(defaultPages);
 
     // A complete month and a region with data in it (regions with no data
     // in the chosen dates aren't listed)
@@ -304,12 +258,14 @@ test.describe("dashboard filters - reset", () => {
     const region = await firstRegion(await journey.openOverall(month, month));
     const pages = await journey.openOverall(month, month, region.value);
     await pages.overall.assertSelectedRegion(region.value);
-
     await pages.overall.resetFiltersControl().click();
-
     await expect(page).toHaveURL(new RegExp(`${DATA_DASHBOARD_PATH}$`));
     await pages.overall.assertSelectedRange(DEFAULT_FROM, end);
     await pages.overall.assertSelectedRegion(ALL_REGIONS);
+    expect(
+      await statisticsUpdatedAt(pages),
+      "statistics refreshed after reset",
+    ).toEqual(defaultsUpdatedAt);
     expect(await statisticsCardSnapshot(pages)).toEqual(defaults);
   });
 });

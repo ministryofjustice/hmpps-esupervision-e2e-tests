@@ -16,18 +16,13 @@ const assertHeaderBannerFooter = async (
   await expect(pages.phaseBanner.phaseTag()).toHaveText(PHASE_TAG);
   await expect(pages.footer.footer()).toBeVisible();
 };
-
-test.describe("data dashboard layout", () => {
-  test("overall tab shows the header, phase banner and footer", async ({
-    page,
-  }) => {
+test.describe("Dashboard layout", () => {
+  test("shows the header, phase banner and footer", async ({ page }) => {
     const pages = await new DashboardJourney(page).openOverall();
     await assertHeaderBannerFooter(pages);
   });
-
-  test("footer links to the support pages", async ({ page }) => {
+  test("footer links go to the right pages", async ({ page }) => {
     const pages = await new DashboardJourney(page).openOverall();
-
     for (const { name, href } of FOOTER_LINKS) {
       await expect(
         pages.footer.footerLink(name),

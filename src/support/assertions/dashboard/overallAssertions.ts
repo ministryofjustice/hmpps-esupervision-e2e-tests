@@ -4,6 +4,7 @@ import { DashboardPages } from "../../pages/dashboard/dashboardPages";
 import {
   assertNoBrokenValues,
   rowNamed,
+  type RowValue,
 } from "../../utils/dashboard/dashboardTables";
 import { parseCount } from "../../utils/dashboard/dashboardStatsValues";
 import { assertPercentageMatchesCount } from "../../utils/dashboard/dashboardTables";
@@ -16,6 +17,8 @@ import {
   STATISTICS_TABS,
   STATISTICS_TIME_ORDER,
   type StatisticsTab,
+  type StatisticsTable,
+  FEEDBACK_RESPONSES_RULES,
 } from "../../../data/dashboard/statisticsDashboard";
 
 export const assertStatisticsTab = async (
@@ -116,6 +119,9 @@ export const assertStatisticsTab = async (
             );
           }
         }
+        if (FEEDBACK_RESPONSES_RULES[spec.caption]) {
+          await assertAnswersAddUpToResponses(pages, spec, rowValues);
+        }
       });
     }
 
@@ -126,11 +132,55 @@ export const assertStatisticsTab = async (
     await assertNoBrokenValues(page);
   });
 };
+const FEEDBACK_RESPONSES_TABLE = "Number of responses to the feedback form";
+const FEEDBACK_RESPONSES_ROW = "Number of responses";
+const NOT_ANSWERED = "Not answered";
 
-/**
- * Every card and count cell as text, so two page loads can be compared.
- * Text rather than numbers, so a "Not available" cell is compared instead of crashing the test.
- */
+const assertAnswersAddUpToResponses = async (
+  pages: DashboardPages,
+  spec: StatisticsTable,
+  rowValues: RowValue[],
+): Promise<void> => {
+  const responses = parseCount(
+    await pages.overall
+      .table(FEEDBACK_RESPONSES_TABLE)
+      .totalCell(FEEDBACK_RESPONSES_ROW)
+      .innerText(),
+  );
+  const notAnswered = parseCount(
+    rowNamed(rowValues, NOT_ANSWERED, spec.caption).total,
+  );
+  const answerRows = rowValues.filter((row) => row.label !== NOT_ANSWERED);
+  const answered = answerRows.reduce(
+    (sum, row) => sum + parseCount(row.total),
+    0,
+  );
+  const counted = answered + notAnswered;
+  switch (FEEDBACK_RESPONSES_RULES[spec.caption]) {
+    case "everyResponse":
+      expect(
+        counted,
+        `${spec.caption}: answers + Not answered (${counted}) should equal the ${responses} responses`,
+      ).toBe(responses);
+      break;
+    case "atMostResponses":
+      expect(
+        counted,
+        `${spec.caption}: answers + Not answered (${counted}) can't be more than the ${responses} responses`,
+      ).toBeLessThanOrEqual(responses);
+      break;
+    case "multipleChoice":
+      expect(
+        counted,
+        `${spec.caption}: every response should be counted at least once (${counted} counted, ${responses} responses)`,
+      ).toBeGreaterThanOrEqual(responses);
+      expect(
+        answered,
+        `${spec.caption}: more answers (${answered}) than ${responses} responses x ${answerRows.length} options`,
+      ).toBeLessThanOrEqual(responses * answerRows.length);
+      break;
+  }
+};
 /** Headings, last updated time and the five key data cards. Checked once, not in every tab test. */
 export const assertPageContent = async (
   page: Page,
