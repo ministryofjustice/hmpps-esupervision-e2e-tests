@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "../../utils/dashboard/dashboardTest";
 import { DashboardPages } from "../../pages/dashboard/dashboardPages";
 import {
@@ -24,27 +24,6 @@ export const assertStatisticsTab = async (
   tab: StatisticsTab,
 ): Promise<void> => {
   await test.step(`"${tab.visibleLabel}" tab displays its configured tables`, async () => {
-    await expect(
-      page.getByRole("heading", { name: STATISTICS_PAGE.keyDataHeading }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: STATISTICS_PAGE.themesHeading }),
-    ).toBeVisible();
-    await expect(pages.overall.lastUpdated()).toContainText(
-      STATISTICS_PAGE.updatedAtFormat,
-    );
-
-    for (const card of STATISTICS_CARDS) {
-      await expect(
-        pages.overall.card(card.label),
-        `${card.label} card should be visible`,
-      ).toBeVisible();
-      await expect(
-        pages.overall.cardValue(card.label),
-        `${card.label} should be formatted as a whole-number count`,
-      ).toHaveText(STATISTICS_FORMATS[card.valueFormat]);
-    }
-
     const themeTab = pages.overall.themeTab(tab);
     await expect(themeTab).toContainText(tab.visibleLabel);
     await themeTab.click();
@@ -110,14 +89,21 @@ export const assertStatisticsTab = async (
                 0,
               );
             } else if (spec.percentageDenominatorTable) {
-              const denominatorTable = pages.overall.table(
-                spec.percentageDenominatorTable.caption,
-              );
-              denominator = parseCount(
-                await denominatorTable
-                  .totalCell(spec.percentageDenominatorTable.row)
+              const {
+                caption,
+                row: totalRow,
+                minusRow,
+              } = spec.percentageDenominatorTable;
+              const total = parseCount(
+                await pages.overall
+                  .table(caption)
+                  .totalCell(totalRow)
                   .innerText(),
               );
+              denominator = minusRow
+                ? total -
+                  parseCount(rowNamed(rowValues, minusRow, spec.caption).total)
+                : total;
             } else {
               throw new Error(
                 `${spec.caption} / ${row.label} has a percentage but no denominator is configured`,
@@ -141,14 +127,48 @@ export const assertStatisticsTab = async (
   });
 };
 
+/**
+ * Every card and count cell as text, so two page loads can be compared.
+ * Text rather than numbers, so a "Not available" cell is compared instead of crashing the test.
+ */
+/** Headings, last updated time and the five key data cards. Checked once, not in every tab test. */
+export const assertPageContent = async (
+  page: Page,
+  pages: DashboardPages,
+): Promise<void> => {
+  await expect(
+    page.getByRole("heading", { name: STATISTICS_PAGE.keyDataHeading }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: STATISTICS_PAGE.themesHeading }),
+  ).toBeVisible();
+  await expect(pages.overall.lastUpdated()).toContainText(
+    STATISTICS_PAGE.updatedAtFormat,
+  );
+
+  for (const card of STATISTICS_CARDS) {
+    await expect(
+      pages.overall.card(card.label),
+      `${card.label} card should be visible`,
+    ).toBeVisible();
+    await expect(
+      pages.overall.cardValue(card.label),
+      `${card.label} should be formatted as a whole-number count`,
+    ).toHaveText(STATISTICS_FORMATS[card.valueFormat]);
+  }
+};
+
 export const statisticsCountSnapshot = async (
   pages: DashboardPages,
-): Promise<Record<string, number>> => {
-  const counts: Record<string, number> = {};
+): Promise<Record<string, string>> => {
+  const counts: Record<string, string> = {};
+  const text = async (cell: Locator) =>
+    ((await cell.textContent()) ?? "").replace(/\s+/g, " ").trim();
 
-  const cards = await statisticsCardSnapshot(pages);
-  for (const [label, value] of Object.entries(cards)) {
-    counts[`card:${label}`] = value;
+  for (const card of STATISTICS_CARDS) {
+    counts[`card:${card.label}`] = await text(
+      pages.overall.cardValue(card.label),
+    );
   }
 
   for (const tab of STATISTICS_TABS) {
@@ -158,8 +178,8 @@ export const statisticsCountSnapshot = async (
       for (const row of spec.rows.filter(
         (candidate) => candidate.valueFormat === "count",
       )) {
-        counts[`${tab.id}:${spec.caption}:${row.label}`] = parseCount(
-          (await table.totalCell(row.label).textContent()) ?? "",
+        counts[`${tab.id}:${spec.caption}:${row.label}`] = await text(
+          table.totalCell(row.label),
         );
       }
     }

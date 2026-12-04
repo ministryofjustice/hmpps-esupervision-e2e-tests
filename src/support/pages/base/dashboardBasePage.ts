@@ -55,6 +55,10 @@ export default abstract class DashboardBasePage extends BasePage {
       );
   }
 
+  filterPanel(): Locator {
+    return this.filterDisclosure();
+  }
+
   private filterDisclosure(): Locator {
     return this.page.locator("details").filter({
       has: this.page.getByText(STATISTICS_FILTERS.detailsSummary, {

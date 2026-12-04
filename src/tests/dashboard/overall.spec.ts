@@ -3,11 +3,19 @@ import DashboardJourney from "../../support/journeys/dashboard/dashboardJourney"
 import { STATISTICS_TABS } from "../../data/dashboard/statisticsDashboard";
 import {
   assertKeyCardsMatchTables,
+  assertPageContent,
   assertPeopleCardsReconcile,
   assertStatisticsTab,
 } from "../../support/assertions/dashboard/overallAssertions";
 
 test.describe("v2 statistics dashboard theme tabs", () => {
+  test("page shows the headings, last updated time and five key data cards with whole numbers", async ({
+    page,
+  }) => {
+    const pages = await new DashboardJourney(page).openOverall();
+    await assertPageContent(page, pages);
+  });
+
   test("eight theme tabs render in order with the first panel open by default", async ({
     page,
   }) => {

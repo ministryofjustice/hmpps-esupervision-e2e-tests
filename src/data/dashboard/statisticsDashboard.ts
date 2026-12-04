@@ -36,6 +36,7 @@ export interface StatisticsTable {
   percentageDenominatorTable?: {
     caption: string;
     row: string;
+    minusRow?: string;
   };
   rows: StatisticsRow[];
 }
@@ -53,6 +54,12 @@ const count = (
   label: string,
   percentageFormat: StatisticsPercentageFormat = "blank",
 ): StatisticsRow => ({ label, valueFormat: "count", percentageFormat });
+
+const duration = (label: string): StatisticsRow => ({
+  label,
+  valueFormat: "duration",
+  percentageFormat: "blank",
+});
 
 const unavailable = (label: string, percentage = false): StatisticsRow => ({
   label,
@@ -427,12 +434,13 @@ export const STATISTICS_TABS: StatisticsTab[] = [
         "",
         "Time",
       ),
+      // The API already sends these figures, so they are checked like any other
       table(
         "How long it takes people to complete check ins",
         [
-          unavailable("Time it takes 90% of check ins to be completed"),
-          unavailable("Median time to complete check ins"),
-          unavailable("Number of check ins taking over 12 hours to complete"),
+          duration("Time it takes 90% of check ins to be completed"),
+          duration("Median time to complete check ins"),
+          count("Number of check ins taking over 12 hours to complete"),
         ],
         "",
         "Time",
@@ -535,9 +543,11 @@ export const STATISTICS_TABS: StatisticsTab[] = [
         "Percentage of responses",
         "Total",
         undefined,
+        // The API works these out of the people who answered: responses minus "Not answered"
         {
           caption: "Number of responses to the feedback form",
           row: "Number of responses",
+          minusRow: "Not answered",
         },
       ),
     ],

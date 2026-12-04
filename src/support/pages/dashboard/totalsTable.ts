@@ -24,6 +24,7 @@ export default class TotalsTable {
     return this.scope.getByRole("table", {
       name: this.caption,
       exact: true,
+      includeHidden: true,
     });
   }
 
