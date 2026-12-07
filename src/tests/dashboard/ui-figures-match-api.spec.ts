@@ -7,6 +7,7 @@ import {
   lastCompleteMonths,
   type YearMonth,
 } from "../../support/utils/dashboard/yearMonth";
+import { parseCount } from "../../support/utils/dashboard/dashboardStatsValues";
 import { statisticsCardSnapshot } from "../../support/assertions/dashboard/overallAssertions";
 /*
  * Checks the dashboard shows exactly what the stats API returns.
@@ -181,14 +182,16 @@ const assertPageMatchesApi = async (
     "90% time",
   ).toBe(asTime(api.p90HoursToComplete));
   expect(
-    await cellText(
-      pages,
-      times,
-      "Number of check ins taking over 12 hours to complete",
-      "total",
+    parseCount(
+      await cellText(
+        pages,
+        times,
+        "Number of check ins taking over 12 hours to complete",
+        "total",
+      ),
     ),
     "check ins taking over 12 hours",
-  ).toBe(String(api.delayedSubmissions));
+  ).toBe(api.delayedSubmissions);
 };
 
 test.describe("Dashboard matches the stats API", () => {
@@ -201,14 +204,16 @@ test.describe("Dashboard matches the stats API", () => {
 
     await assertPageMatchesApi(pages, api.total);
     expect(
-      await cellText(
-        pages,
-        "Number of responses to the feedback form",
-        "Number of responses",
-        "total",
+      parseCount(
+        await cellText(
+          pages,
+          "Number of responses to the feedback form",
+          "Number of responses",
+          "total",
+        ),
       ),
       "number of feedback responses",
-    ).toBe(String(api.total.feedbackTotal));
+    ).toBe(api.total.feedbackTotal);
   });
 
   test("Shows the same figures for a region as the stats API", async ({
