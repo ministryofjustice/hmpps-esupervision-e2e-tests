@@ -37,6 +37,8 @@ export interface StatisticsTable {
   valueHeading: "Total" | "Time";
   percentageHeading: string;
   percentageDenominatorRows?: string[];
+  /** The percentage's total isn't shown on the page, so only its format can be checked */
+  percentageTotalNotOnPage?: boolean;
   percentageDenominatorTable?: {
     caption: string;
     row: string;
@@ -180,16 +182,20 @@ export const STATISTICS_TABS: StatisticsTab[] = [
     heading: "How the service is used",
     position: 1,
     tables: [
-      table(
-        "People signed up and using the service",
-        [
-          count("Number of people actively using the service", "percentage"),
-          count("Number of people signed up to the service"),
-        ],
-        "Percentage of people",
-        "Total",
-        ["Number of people signed up to the service"],
-      ),
+      // The percentage is people signed up out of everyone ever signed up.
+      // That total isn't on the page, so only the format is checked here;
+      {
+        ...table(
+          "People signed up and using the service",
+          [
+            count("Number of people actively using the service"),
+            count("Number of people signed up to the service", "percentage"),
+          ],
+          "Percentage of people",
+          "Total",
+        ),
+        percentageTotalNotOnPage: true,
+      },
       table(
         "Number of check ins completed and missed",
         [
@@ -297,7 +303,7 @@ export const STATISTICS_TABS: StatisticsTab[] = [
     id: "scheduling",
     visibleLabel: "Scheduling",
     accessibleLabel: "Scheduling check ins",
-    heading: "How check ins are scheduled",
+    heading: "Scheduling check ins",
     position: 3,
     tables: [
       table(

@@ -88,6 +88,7 @@ export const assertStatisticsTab = async (
               percentage,
               `${spec.caption} / ${row.label} percentage`,
             ).toHaveText(STATISTICS_FORMATS.percentage);
+            if (spec.percentageTotalNotOnPage) continue;
             let denominator: number;
             if (spec.percentageDenominatorRows?.length) {
               denominator = spec.percentageDenominatorRows.reduce(

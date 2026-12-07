@@ -8,13 +8,13 @@ import {
   assertStatisticsTab,
 } from "../../support/assertions/dashboard/overallAssertions";
 test.describe("Dashboard page", () => {
-  test("shows the headings, last updated time and key data cards", async ({
+  test("Shows the page title, when the data was last updated, and the 5 headline figures", async ({
     page,
   }) => {
     const pages = await new DashboardJourney(page).openOverall();
     await assertPageContent(page, pages);
   });
-  test("shows 8 tabs in the right order, with the first tab open", async ({
+  test("Shows the 8 topic tabs in the right order, with the first one open", async ({
     page,
   }) => {
     const pages = await new DashboardJourney(page).openOverall();
@@ -24,13 +24,15 @@ test.describe("Dashboard page", () => {
     await expect(page.locator(".govuk-tabs__panel:visible")).toHaveCount(1);
     await expect(pages.overall.themePanel(STATISTICS_TABS[0])).toBeVisible();
   });
-  test("key data cards match the tables and add up", async ({ page }) => {
+  test("Headline figures match the tables, and people using the service plus people who stopped equals everyone signed up", async ({
+    page,
+  }) => {
     const pages = await new DashboardJourney(page).openOverall();
     await assertKeyCardsMatchTables(pages);
     await assertPeopleCardsReconcile(pages);
   });
   for (const tab of STATISTICS_TABS) {
-    test(`${tab.visibleLabel} tab shows the right tables and values`, async ({
+    test(`"${tab.visibleLabel}" tab shows all its tables, with numbers, percentages and times displayed correctly`, async ({
       page,
     }) => {
       const pages = await new DashboardJourney(page).openOverall();

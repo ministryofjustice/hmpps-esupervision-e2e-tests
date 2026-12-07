@@ -17,11 +17,11 @@ const assertHeaderBannerFooter = async (
   await expect(pages.footer.footer()).toBeVisible();
 };
 test.describe("Dashboard layout", () => {
-  test("shows the header, phase banner and footer", async ({ page }) => {
+  test("Shows the GOV.UK header, beta banner and footer", async ({ page }) => {
     const pages = await new DashboardJourney(page).openOverall();
     await assertHeaderBannerFooter(pages);
   });
-  test("footer links go to the right pages", async ({ page }) => {
+  test("Footer links go to the right pages", async ({ page }) => {
     const pages = await new DashboardJourney(page).openOverall();
     for (const { name, href } of FOOTER_LINKS) {
       await expect(
