@@ -10,11 +10,15 @@ export const STATISTICS_PAGE = {
 } as const;
 
 export const STATISTICS_FORMATS = {
-  count: /^\s*\d+(?:,\d{3})*\s*$/,
-  average: /^\s*\d+(?:,\d{3})*(?:\.\d+)?\s*$/,
+  count: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)\s*$/,
+  average: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\s*$/,
   duration: /^\s*\d+h\s+\d+m\s+\d+s\s*$/,
-  percentage: /^\s*\d+(?:,\d{3})*\.\d{2}%\s*$/,
+  percentage: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{2}%\s*$/,
 } as const;
+
+export const STATISTICS_DURATION_OR_NOT_AVAILABLE = new RegExp(
+  `(?:${STATISTICS_FORMATS.duration.source})|(?:^\\s*${STATISTICS_NOT_AVAILABLE}\\s*$)`,
+);
 
 export type StatisticsValueFormat =
   "count" | "average" | "duration" | "notAvailable";

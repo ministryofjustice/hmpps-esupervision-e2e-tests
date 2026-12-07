@@ -10,6 +10,7 @@ import { parseCount } from "../../utils/dashboard/dashboardStatsValues";
 import { assertPercentageMatchesCount } from "../../utils/dashboard/dashboardTables";
 import {
   STATISTICS_CARDS,
+  STATISTICS_DURATION_OR_NOT_AVAILABLE,
   STATISTICS_FORMATS,
   STATISTICS_NOT_AVAILABLE,
   STATISTICS_PAGE,
@@ -60,6 +61,10 @@ export const assertStatisticsTab = async (
           if (row.valueFormat === "notAvailable") {
             await expect(value, `${spec.caption} / ${row.label}`).toHaveText(
               STATISTICS_NOT_AVAILABLE,
+            );
+          } else if (row.valueFormat === "duration") {
+            await expect(value, `${spec.caption} / ${row.label}`).toHaveText(
+              STATISTICS_DURATION_OR_NOT_AVAILABLE,
             );
           } else {
             await expect(value, `${spec.caption} / ${row.label}`).toHaveText(
