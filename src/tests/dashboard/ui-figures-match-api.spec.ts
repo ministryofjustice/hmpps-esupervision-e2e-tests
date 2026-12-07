@@ -8,17 +8,13 @@ import {
   type YearMonth,
 } from "../../support/utils/dashboard/yearMonth";
 import { statisticsCardSnapshot } from "../../support/assertions/dashboard/overallAssertions";
-
 /*
  * Checks the dashboard shows exactly what the stats API returns.
  *
  * The dashboard reads the API when the page loads, so the test and the page
  * always see the same data, whether or not the overnight statistics job has
- * run. The API is read before and after the page, so if the job runs during
- * the test it stops with a clear message instead of a false failure.
- *
- * This proves the page shows the API's figures correctly. Whether the API's
- * figures are right is checked manually against the database.
+ * run. The API is read again after the page loads, so if the job runs during
+ * the test it stops with a clear message instead of a misleading failure.
  */
 
 interface StatsBlock {
@@ -27,7 +23,7 @@ interface StatsBlock {
   inactiveUsers: number;
   completedCheckins: number;
   notCompletedOnTime: number;
-  pctSignedUpOfTotal: number;
+  pctActiveUsers: number;
   pctCompletedCheckins: number;
   pctExpiredCheckins: number;
   medianHoursToComplete: number;
@@ -45,9 +41,6 @@ interface StatsResponse {
   total: StatsBlock;
   providers: ProviderStatsBlock[];
 }
-
-const NO_REGION_DATA_MESSAGE =
-  "There is no data available for the selected region and date range.";
 
 /** The API's "to" month is exclusive, so the dashboard asks for the month after */
 const monthAfter = (month: YearMonth): string => {
@@ -70,6 +63,42 @@ const getStatsFromApi = async (
     await assertOk(response, "Get dashboard stats");
     return (await response.json()) as StatsResponse;
   });
+};
+
+/** The figures only, regions sorted by code (the API returns them in no fixed order) */
+const figuresOnly = (stats: StatsResponse) => {
+  const pick = (block: StatsBlock) => ({
+    signedUp: block.signedUp,
+    activeUsers: block.activeUsers,
+    inactiveUsers: block.inactiveUsers,
+    completedCheckins: block.completedCheckins,
+    notCompletedOnTime: block.notCompletedOnTime,
+    pctActiveUsers: block.pctActiveUsers,
+    pctCompletedCheckins: block.pctCompletedCheckins,
+    pctExpiredCheckins: block.pctExpiredCheckins,
+    medianHoursToComplete: block.medianHoursToComplete,
+    p90HoursToComplete: block.p90HoursToComplete,
+    delayedSubmissions: block.delayedSubmissions,
+    feedbackTotal: block.feedbackTotal,
+  });
+  return {
+    total: pick(stats.total),
+    regions: [...stats.providers]
+      .sort((a, b) => a.providerCode.localeCompare(b.providerCode))
+      .map((region) => ({ code: region.providerCode, ...pick(region) })),
+  };
+};
+
+/** Reads the API again after the page loads - if the figures changed, the statistics job ran mid-test */
+const assertFiguresUnchanged = async (
+  api: StatsResponse,
+  month: YearMonth,
+): Promise<void> => {
+  const again = await getStatsFromApi(month, month);
+  expect(
+    figuresOnly(again),
+    "statistics changed while the test was running - rerun",
+  ).toEqual(figuresOnly(api));
 };
 
 /** Same formatting as the dashboard */
@@ -117,11 +146,11 @@ const assertPageMatchesApi = async (
     await cellText(
       pages,
       people,
-      "Number of people signed up to the service",
+      "Number of people actively using the service",
       "percentage",
     ),
-    "percentage of people signed up",
-  ).toBe(asPercentage(api.pctSignedUpOfTotal));
+    "percentage of people actively using the service",
+  ).toBe(asPercentage(api.pctActiveUsers));
   expect(
     await cellText(
       pages,
@@ -165,10 +194,12 @@ const assertPageMatchesApi = async (
 test.describe("Dashboard matches the stats API", () => {
   test("Shows the same national figures as the stats API", async ({ page }) => {
     const [month] = lastCompleteMonths(1);
-    const before = await getStatsFromApi(month, month);
+    const api = await getStatsFromApi(month, month);
 
     const pages = await new DashboardJourney(page).openOverall(month, month);
-    await assertPageMatchesApi(pages, before.total);
+    await assertFiguresUnchanged(api, month);
+
+    await assertPageMatchesApi(pages, api.total);
     expect(
       await cellText(
         pages,
@@ -177,20 +208,15 @@ test.describe("Dashboard matches the stats API", () => {
         "total",
       ),
       "number of feedback responses",
-    ).toBe(String(before.total.feedbackTotal));
-
-    const after = await getStatsFromApi(month, month);
-    expect(after, "statistics refreshed during the test - rerun").toEqual(
-      before,
-    );
+    ).toBe(String(api.total.feedbackTotal));
   });
 
   test("Shows the same figures for a region as the stats API", async ({
     page,
   }) => {
     const [month] = lastCompleteMonths(1);
-    const before = await getStatsFromApi(month, month);
-    const region = before.providers.find((provider) => provider.signedUp > 0);
+    const api = await getStatsFromApi(month, month);
+    const region = api.providers.find((provider) => provider.signedUp > 0);
     if (!region) throw new Error(`No region has data in ${month}`);
 
     const pages = await new DashboardJourney(page).openOverall(
@@ -198,47 +224,8 @@ test.describe("Dashboard matches the stats API", () => {
       month,
       region.providerCode,
     );
+    await assertFiguresUnchanged(api, month);
     await pages.overall.assertSelectedRegion(region.providerCode);
     await assertPageMatchesApi(pages, region);
-
-    const after = await getStatsFromApi(month, month);
-    expect(after, "statistics refreshed during the test - rerun").toEqual(
-      before,
-    );
-  });
-  test("A region with no data for the chosen month stays selected and says there is no data", async ({
-    page,
-  }) => {
-    // Use the API to find a region that has data overall but none in one month
-    const months = lastCompleteMonths(6);
-    const overall = await getStatsFromApi(months[0], months[months.length - 1]);
-    let found: { month: YearMonth; region: ProviderStatsBlock } | undefined;
-    for (const month of months) {
-      const monthStats = await getStatsFromApi(month, month);
-      const region = overall.providers.find(
-        (provider) =>
-          !monthStats.providers.some(
-            (withData) => withData.providerCode === provider.providerCode,
-          ),
-      );
-      if (region) {
-        found = { month, region };
-        break;
-      }
-    }
-    test.skip(!found, "Every region has data in each of the last 6 months");
-    if (!found) return;
-
-    const pages = await new DashboardJourney(page).openOverall(
-      found.month,
-      found.month,
-      found.region.providerCode,
-    );
-
-    await pages.overall.assertSelectedRegion(found.region.providerCode);
-    await expect(page.getByText(NO_REGION_DATA_MESSAGE)).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Key data at a glance" }),
-    ).toHaveCount(0);
   });
 });

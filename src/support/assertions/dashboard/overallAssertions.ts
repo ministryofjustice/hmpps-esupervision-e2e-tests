@@ -21,7 +21,6 @@ import {
   type StatisticsTable,
   FEEDBACK_RESPONSES_RULES,
 } from "../../../data/dashboard/statisticsDashboard";
-
 export const assertStatisticsTab = async (
   page: Page,
   pages: DashboardPages,
@@ -39,10 +38,8 @@ export const assertStatisticsTab = async (
     await expect(panel.locator("h2")).toContainText(
       `${tab.heading}, tab ${tab.position} of ${STATISTICS_TABS.length}`,
     );
-
     const panelTables = panel.locator("table.govuk-table");
     await expect(panelTables).toHaveCount(tab.tables.length);
-
     for (const spec of tab.tables) {
       await test.step(`"${spec.caption}" table has the expected rows and formats`, async () => {
         const table = pages.overall.table(spec.caption, panel);
@@ -55,7 +52,6 @@ export const assertStatisticsTab = async (
           spec.rows.map((row) => row.label),
         );
         const rowValues = await table.rowValues();
-
         for (const row of spec.rows) {
           const value = table.totalCell(row.label);
           if (row.valueFormat === "notAvailable") {
@@ -71,7 +67,6 @@ export const assertStatisticsTab = async (
               STATISTICS_FORMATS[row.valueFormat],
             );
           }
-
           const percentage = table.percentageCell(row.label);
           if (row.percentageFormat === "notAvailable") {
             await expect(
@@ -87,8 +82,11 @@ export const assertStatisticsTab = async (
             await expect(
               percentage,
               `${spec.caption} / ${row.label} percentage`,
-            ).toHaveText(STATISTICS_FORMATS.percentage);
-            if (spec.percentageTotalNotOnPage) continue;
+            ).toHaveText(
+              row.percentageFormat === "percentageMayBeNegative"
+                ? STATISTICS_FORMATS.percentageMayBeNegative
+                : STATISTICS_FORMATS.percentage,
+            );
             let denominator: number;
             if (spec.percentageDenominatorRows?.length) {
               denominator = spec.percentageDenominatorRows.reduce(
@@ -130,18 +128,15 @@ export const assertStatisticsTab = async (
         }
       });
     }
-
     if (tab.id === "time") {
       await assertP90TimeNotBelowMedian(pages);
     }
-
     await assertNoBrokenValues(page);
   });
 };
 const FEEDBACK_RESPONSES_TABLE = "Number of responses to the feedback form";
 const FEEDBACK_RESPONSES_ROW = "Number of responses";
 const NOT_ANSWERED = "Not answered";
-
 const assertAnswersAddUpToResponses = async (
   pages: DashboardPages,
   spec: StatisticsTable,
@@ -201,7 +196,6 @@ export const assertPageContent = async (
   await expect(pages.overall.lastUpdated()).toContainText(
     STATISTICS_PAGE.updatedAtFormat,
   );
-
   for (const card of STATISTICS_CARDS) {
     await expect(
       pages.overall.card(card.label),
@@ -213,26 +207,25 @@ export const assertPageContent = async (
     ).toHaveText(STATISTICS_FORMATS[card.valueFormat]);
   }
 };
-
 export const statisticsCountSnapshot = async (
   pages: DashboardPages,
 ): Promise<Record<string, string>> => {
   const counts: Record<string, string> = {};
   const text = async (cell: Locator) =>
     ((await cell.textContent()) ?? "").replace(/\s+/g, " ").trim();
-
   for (const card of STATISTICS_CARDS) {
     counts[`card:${card.label}`] = await text(
       pages.overall.cardValue(card.label),
     );
   }
-
   for (const tab of STATISTICS_TABS) {
     const panel = pages.overall.themePanel(tab);
     for (const spec of tab.tables) {
       const table = pages.overall.table(spec.caption, panel);
       for (const row of spec.rows.filter(
-        (candidate) => candidate.valueFormat === "count",
+        (candidate) =>
+          candidate.valueFormat === "count" ||
+          candidate.valueFormat === "countMayBeNegative",
       )) {
         counts[`${tab.id}:${spec.caption}:${row.label}`] = await text(
           table.totalCell(row.label),
@@ -240,10 +233,8 @@ export const statisticsCountSnapshot = async (
       }
     }
   }
-
   return counts;
 };
-
 export const statisticsCardSnapshot = async (
   pages: DashboardPages,
 ): Promise<Record<string, number>> => {
@@ -255,7 +246,6 @@ export const statisticsCardSnapshot = async (
   }
   return counts;
 };
-
 export const assertKeyCardsMatchTables = async (
   pages: DashboardPages,
 ): Promise<void> => {
@@ -271,7 +261,6 @@ export const assertKeyCardsMatchTables = async (
     );
   }
 };
-
 export const assertPeopleCardsReconcile = async (
   pages: DashboardPages,
 ): Promise<void> => {
@@ -282,13 +271,11 @@ export const assertPeopleCardsReconcile = async (
     "active plus stopped people should equal people signed up",
   ).toEqual(cards[STATISTICS_PEOPLE_CARD_RELATION.signedUp]);
 };
-
 const durationInSeconds = (value: string): number => {
   const match = value.match(/^(\d+)h\s+(\d+)m\s+(\d+)s$/);
   if (!match) throw new Error(`Unexpected duration format: "${value}"`);
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
 };
-
 export const assertP90TimeNotBelowMedian = async (
   pages: DashboardPages,
 ): Promise<void> => {
@@ -301,19 +288,16 @@ export const assertP90TimeNotBelowMedian = async (
   ).trim();
   const p90Unavailable = p90 === STATISTICS_NOT_AVAILABLE;
   const medianUnavailable = median === STATISTICS_NOT_AVAILABLE;
-
   expect(
     p90Unavailable,
     "P90 and median completion times should both be available or both be unavailable",
   ).toBe(medianUnavailable);
   if (p90Unavailable) return;
-
   expect(
     durationInSeconds(p90),
     "the 90th-percentile completion time should not be less than the median",
   ).toBeGreaterThanOrEqual(durationInSeconds(median));
 };
-
 export const statisticsUpdatedAt = async (
   pages: DashboardPages,
 ): Promise<string> =>

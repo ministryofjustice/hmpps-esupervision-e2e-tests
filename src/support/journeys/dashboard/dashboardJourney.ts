@@ -57,6 +57,7 @@ export default class DashboardJourney {
     monthFrom?: YearMonth,
     monthTo?: YearMonth,
     region?: string,
+    options: { expectData?: boolean } = {},
   ): Promise<DashboardPages> {
     await this.page.goto(
       new URL(
@@ -64,7 +65,9 @@ export default class DashboardJourney {
         baseUrl(),
       ).toString(),
     );
-    await this.pages.overall.assertOnPage();
+    if (options.expectData !== false) {
+      await this.pages.overall.assertOnPage();
+    }
     return this.pages;
   }
 }

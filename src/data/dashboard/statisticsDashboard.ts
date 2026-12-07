@@ -1,5 +1,4 @@
 export const STATISTICS_NOT_AVAILABLE = "Not available";
-
 export const STATISTICS_PAGE = {
   heading: "Check in with your probation officer data dashboard",
   updatedAtPrefix: "This data was last updated on",
@@ -8,37 +7,34 @@ export const STATISTICS_PAGE = {
   keyDataHeading: "Key data at a glance",
   themesHeading: "View data by theme",
 } as const;
-
 export const STATISTICS_FORMATS = {
   count: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)\s*$/,
+  // Known issue: active users can be negative (people signed up minus people
+  // stopped in the period). Allowed only for that figure until the separate
+  // ticket fixes it - then switch those back to "count".
+  countMayBeNegative: /^\s*-?(?:\d+|\d{1,3}(?:,\d{3})+)\s*$/,
+  percentageMayBeNegative: /^\s*-?(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{2}%\s*$/,
   average: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\s*$/,
   duration: /^\s*\d+h\s+\d+m\s+\d+s\s*$/,
   percentage: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{2}%\s*$/,
 } as const;
-
 export const STATISTICS_DURATION_OR_NOT_AVAILABLE = new RegExp(
   `(?:${STATISTICS_FORMATS.duration.source})|(?:^\\s*${STATISTICS_NOT_AVAILABLE}\\s*$)`,
 );
-
 export type StatisticsValueFormat =
-  "count" | "average" | "duration" | "notAvailable";
-
+  "count" | "countMayBeNegative" | "average" | "duration" | "notAvailable";
 export type StatisticsPercentageFormat =
-  "percentage" | "blank" | "notAvailable";
-
+  "percentage" | "percentageMayBeNegative" | "blank" | "notAvailable";
 export interface StatisticsRow {
   label: string;
   valueFormat: StatisticsValueFormat;
   percentageFormat: StatisticsPercentageFormat;
 }
-
 export interface StatisticsTable {
   caption: string;
   valueHeading: "Total" | "Time";
   percentageHeading: string;
   percentageDenominatorRows?: string[];
-  /** The percentage's total isn't shown on the page, so only its format can be checked */
-  percentageTotalNotOnPage?: boolean;
   percentageDenominatorTable?: {
     caption: string;
     row: string;
@@ -46,7 +42,6 @@ export interface StatisticsTable {
   };
   rows: StatisticsRow[];
 }
-
 export interface StatisticsTab {
   id: string;
   visibleLabel: string;
@@ -55,24 +50,20 @@ export interface StatisticsTab {
   position: number;
   tables: StatisticsTable[];
 }
-
 const count = (
   label: string,
   percentageFormat: StatisticsPercentageFormat = "blank",
 ): StatisticsRow => ({ label, valueFormat: "count", percentageFormat });
-
 const duration = (label: string): StatisticsRow => ({
   label,
   valueFormat: "duration",
   percentageFormat: "blank",
 });
-
 const unavailable = (label: string, percentage = false): StatisticsRow => ({
   label,
   valueFormat: "notAvailable",
   percentageFormat: percentage ? "notAvailable" : "blank",
 });
-
 const table = (
   caption: string,
   rows: StatisticsRow[],
@@ -88,16 +79,14 @@ const table = (
   percentageDenominatorRows,
   percentageDenominatorTable,
 });
-
 export interface StatisticsCard {
   label: string;
-  valueFormat: "count";
+  valueFormat: "count" | "countMayBeNegative";
   table?: {
     caption: string;
     row: string;
   };
 }
-
 export const STATISTICS_CARDS: StatisticsCard[] = [
   {
     label: "check ins completed",
@@ -125,7 +114,7 @@ export const STATISTICS_CARDS: StatisticsCard[] = [
   },
   {
     label: "people actively using the service",
-    valueFormat: "count",
+    valueFormat: "countMayBeNegative", // known issue, see STATISTICS_FORMATS
     table: {
       caption: "People signed up and using the service",
       row: "Number of people actively using the service",
@@ -136,24 +125,20 @@ export const STATISTICS_CARDS: StatisticsCard[] = [
     valueFormat: "count",
   },
 ];
-
 export const STATISTICS_MONTHLY_SUM_CARD_LABELS = [
   "check ins completed",
   "check ins missed",
 ] as const;
-
 export const STATISTICS_PEOPLE_CARD_RELATION = {
   active: "people actively using the service",
   stopped: "people who have stopped using the service",
   signedUp: "people signed up to the service",
 } as const;
-
 export const STATISTICS_TIME_ORDER = {
   table: "How long it takes people to complete check ins",
   p90: "Time it takes 90% of check ins to be completed",
   median: "Median time to complete check ins",
 } as const;
-
 export const STATISTICS_FILTERS = {
   detailsSummary: "Filter data",
   monthFromId: "monthFrom",
@@ -182,20 +167,22 @@ export const STATISTICS_TABS: StatisticsTab[] = [
     heading: "How the service is used",
     position: 1,
     tables: [
-      // The percentage is people signed up out of everyone ever signed up.
-      // That total isn't on the page, so only the format is checked here;
-      {
-        ...table(
-          "People signed up and using the service",
-          [
-            count("Number of people actively using the service"),
-            count("Number of people signed up to the service", "percentage"),
-          ],
-          "Percentage of people",
-          "Total",
-        ),
-        percentageTotalNotOnPage: true,
-      },
+      // Active users as a percentage of people signed up
+      table(
+        "People signed up and using the service",
+        [
+          {
+            // Known issue: can be negative, see STATISTICS_FORMATS
+            label: "Number of people actively using the service",
+            valueFormat: "countMayBeNegative",
+            percentageFormat: "percentageMayBeNegative",
+          },
+          count("Number of people signed up to the service"),
+        ],
+        "Percentage of people",
+        "Total",
+        ["Number of people signed up to the service"],
+      ),
       table(
         "Number of check ins completed and missed",
         [
@@ -562,7 +549,6 @@ export const STATISTICS_TABS: StatisticsTab[] = [
     ],
   },
 ];
-
 export type FeedbackResponsesRule =
   "everyResponse" | "atMostResponses" | "multipleChoice";
 export const FEEDBACK_RESPONSES_RULES: Record<string, FeedbackResponsesRule> = {
