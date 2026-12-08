@@ -221,7 +221,14 @@ test.describe("Dashboard matches the stats API", () => {
   }) => {
     const [month] = lastCompleteMonths(1);
     const api = await getStatsFromApi(month, month);
-    const region = api.providers.find((provider) => provider.signedUp > 0);
+    const region = api.providers.find(
+      (provider) =>
+        provider.signedUp !== 0 ||
+        provider.activeUsers !== 0 ||
+        provider.inactiveUsers !== 0 ||
+        provider.completedCheckins !== 0 ||
+        provider.notCompletedOnTime !== 0,
+    );
     if (!region) throw new Error(`No region has data in ${month}`);
 
     const pages = await new DashboardJourney(page).openOverall(

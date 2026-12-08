@@ -35,6 +35,7 @@ export interface StatisticsTable {
   valueHeading: "Total" | "Time";
   percentageHeading: string;
   percentageDenominatorRows?: string[];
+  skipPercentageArithmetic?: boolean;
   percentageDenominatorTable?: {
     caption: string;
     row: string;
@@ -171,13 +172,13 @@ export const STATISTICS_TABS: StatisticsTab[] = [
       table(
         "People signed up and using the service",
         [
+          count("Number of people signed up to the service"),
           {
             // Known issue: can be negative, see STATISTICS_FORMATS
             label: "Number of people actively using the service",
             valueFormat: "countMayBeNegative",
             percentageFormat: "percentageMayBeNegative",
           },
-          count("Number of people signed up to the service"),
         ],
         "Percentage of people",
         "Total",
@@ -515,37 +516,33 @@ export const STATISTICS_TABS: StatisticsTab[] = [
         "Total",
         ["Yes", "No"],
       ),
-      table(
-        "What parts of online check ins does the person think we could improve",
-        [
-          count("Finding out about online check ins", "percentage"),
-          count("Being signed up to online check ins", "percentage"),
-          count("Text or email notifications", "percentage"),
-          count("Questions within the check in", "percentage"),
-          count("Taking a video to check your identity", "percentage"),
-          count("Getting help when something goes wrong", "percentage"),
-          count(
-            "What happened after you told probation you needed support",
-            "percentage",
-          ),
-          count(
-            "What happened after you asked for contact from probation",
-            "percentage",
-          ),
-          count("Something else", "percentage"),
-          count("Nothing needs to improve", "percentage"),
-          count("Not answered"),
-        ],
-        "Percentage of responses",
-        "Total",
-        undefined,
-        // The API works these out of the people who answered: responses minus "Not answered"
-        {
-          caption: "Number of responses to the feedback form",
-          row: "Number of responses",
-          minusRow: "Not answered",
-        },
-      ),
+      {
+        ...table(
+          "What parts of online check ins does the person think we could improve",
+          [
+            count("Finding out about online check ins", "percentage"),
+            count("Being signed up to online check ins", "percentage"),
+            count("Text or email notifications", "percentage"),
+            count("Questions within the check in", "percentage"),
+            count("Taking a video to check your identity", "percentage"),
+            count("Getting help when something goes wrong", "percentage"),
+            count(
+              "What happened after you told probation you needed support",
+              "percentage",
+            ),
+            count(
+              "What happened after you asked for contact from probation",
+              "percentage",
+            ),
+            count("Something else", "percentage"),
+            count("Nothing needs to improve", "percentage"),
+            count("Not answered"),
+          ],
+          "Percentage of responses",
+          "Total",
+        ),
+        skipPercentageArithmetic: true,
+      },
     ],
   },
 ];
@@ -560,6 +557,4 @@ export const FEEDBACK_RESPONSES_RULES: Record<string, FeedbackResponsesRule> = {
     "atMostResponses",
   "Does using online check ins mean the person needs to get in touch with their probation officer less":
     "atMostResponses",
-  "What parts of online check ins does the person think we could improve":
-    "multipleChoice",
 };
