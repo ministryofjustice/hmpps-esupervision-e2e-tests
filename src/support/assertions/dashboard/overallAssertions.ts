@@ -87,7 +87,6 @@ export const assertStatisticsTab = async (
                 ? STATISTICS_FORMATS.percentageMayBeNegative
                 : STATISTICS_FORMATS.percentage,
             );
-            if (spec.skipPercentageArithmetic) continue;
             let denominator: number;
             if (spec.percentageDenominatorRows?.length) {
               denominator = spec.percentageDenominatorRows.reduce(
@@ -170,6 +169,16 @@ const assertAnswersAddUpToResponses = async (
         counted,
         `${spec.caption}: answers + Not answered (${counted}) can't be more than the ${responses} responses`,
       ).toBeLessThanOrEqual(responses);
+      break;
+    case "multipleChoice":
+      expect(
+        counted,
+        `${spec.caption}: every response should be counted at least once (${counted} counted, ${responses} responses)`,
+      ).toBeGreaterThanOrEqual(responses);
+      expect(
+        answered,
+        `${spec.caption}: more answers (${answered}) than ${responses} responses x ${answerRows.length} options`,
+      ).toBeLessThanOrEqual(responses * answerRows.length);
       break;
   }
 };

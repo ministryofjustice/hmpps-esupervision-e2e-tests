@@ -35,7 +35,6 @@ export interface StatisticsTable {
   valueHeading: "Total" | "Time";
   percentageHeading: string;
   percentageDenominatorRows?: string[];
-  skipPercentageArithmetic?: boolean;
   percentageDenominatorTable?: {
     caption: string;
     row: string;
@@ -516,33 +515,42 @@ export const STATISTICS_TABS: StatisticsTab[] = [
         "Total",
         ["Yes", "No"],
       ),
-      {
-        ...table(
-          "What parts of online check ins does the person think we could improve",
-          [
-            count("Finding out about online check ins", "percentage"),
-            count("Being signed up to online check ins", "percentage"),
-            count("Text or email notifications", "percentage"),
-            count("Questions within the check in", "percentage"),
-            count("Taking a video to check your identity", "percentage"),
-            count("Getting help when something goes wrong", "percentage"),
-            count(
-              "What happened after you told probation you needed support",
-              "percentage",
-            ),
-            count(
-              "What happened after you asked for contact from probation",
-              "percentage",
-            ),
-            count("Something else", "percentage"),
-            count("Nothing needs to improve", "percentage"),
-            count("Not answered"),
-          ],
-          "Percentage of responses",
-          "Total",
-        ),
-        skipPercentageArithmetic: true,
-      },
+      table(
+        "What parts of online check ins does the person think we could improve",
+        [
+          count("Finding out about online check ins", "percentage"),
+          count("Being signed up to online check ins", "percentage"),
+          count("Text or email notifications", "percentage"),
+          count("Questions within the check in", "percentage"),
+          count("Taking a video to check your identity", "percentage"),
+          count("Getting help when something goes wrong", "percentage"),
+          count(
+            "What happened after you told probation you needed support",
+            "percentage",
+          ),
+          count(
+            "What happened after you asked for contact from probation",
+            "percentage",
+          ),
+          count("Something else", "percentage"),
+          count("Nothing needs to improve", "percentage"),
+          count("Not answered"),
+        ],
+        "Percentage of responses",
+        "Total",
+        [
+          "Finding out about online check ins",
+          "Being signed up to online check ins",
+          "Text or email notifications",
+          "Questions within the check in",
+          "Taking a video to check your identity",
+          "Getting help when something goes wrong",
+          "What happened after you told probation you needed support",
+          "What happened after you asked for contact from probation",
+          "Something else",
+          "Nothing needs to improve",
+        ],
+      ),
     ],
   },
 ];
@@ -557,4 +565,6 @@ export const FEEDBACK_RESPONSES_RULES: Record<string, FeedbackResponsesRule> = {
     "atMostResponses",
   "Does using online check ins mean the person needs to get in touch with their probation officer less":
     "atMostResponses",
+  "What parts of online check ins does the person think we could improve":
+    "multipleChoice",
 };
