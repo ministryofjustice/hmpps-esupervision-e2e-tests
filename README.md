@@ -36,6 +36,10 @@ npm run test:chatbot                    # chatbot is displayed and opens
 npm run test:dashboard                  # dashboard tests
 ```
 
+The dashboard suite checks the `/v2statistics` layout, theme tabs and table formats,
+dashboard and region filters, cross-tab and reconciliation figures, and UI values
+against the statistics API.
+
 Append `:headed` to supported scripts (for example, `npm run test:e2e:headed`)
 to watch the browser.
 
@@ -252,8 +256,9 @@ op run --account ministryofjustice.1password.eu --env-file=./.env.1password -- n
   `workflow_dispatch`.
 - `.github/workflows/missed-checkin-playwright.yml` runs the missed check-in
   expiry test.
-- `.github/workflows/dashboard-playwright.yml` runs the dashboard suite with
-  its own `DASHBOARD_URL` and Delius credentials.
+- `.github/workflows/dashboard-playwright.yml` runs the dashboard suite on weekdays
+  and when manually dispatched. It uses the dev dashboard and statistics API,
+  with dedicated Delius and authentication credentials.
 
 All three workflows publish JUnit and HTML reports. The main Playwright config runs
 CRN cleanup through its reporter after the test run.

@@ -11,10 +11,14 @@ jobs:
       TZ: Europe/London
       # URLs
       DASHBOARD_URL: https://esupervision-dev.hmpps.service.justice.gov.uk
+      AUTH_URL: https://sign-in-dev.hmpps.service.justice.gov.uk
+      ESUPERVISION_API_URL: https://esupervision-api-dev.hmpps.service.justice.gov.uk
 
       # Credentials
       DELIUS_USERNAME: ${{ secrets.DELIUS_USERNAME }}
       DELIUS_PASSWORD: ${{ secrets.DELIUS_PASSWORD }}
+      AUTH_CLIENT_ID: ${{ secrets.AUTH_CLIENT_ID }}
+      AUTH_CLIENT_SECRET: ${{ secrets.AUTH_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

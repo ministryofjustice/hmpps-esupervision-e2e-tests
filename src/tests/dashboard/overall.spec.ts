@@ -1,44 +1,42 @@
 import { expect, test } from "../../support/utils/dashboard/dashboardTest";
 import DashboardJourney from "../../support/journeys/dashboard/dashboardJourney";
-import { DATA_DASHBOARD_HEADING } from "../../data/dashboard/layoutConstants";
-import { EARLIEST_MONTH } from "../../data/dashboard/filters";
-import { OVERALL_TABLES } from "../../data/dashboard/tables";
-import { currentMonth } from "../../support/utils/dashboard/yearMonth";
-import { assertHasData } from "../../support/utils/dashboard/dashboardTables";
+import { STATISTICS_TABS } from "../../data/dashboard/statisticsDashboard";
 import {
-  assertCheckInTable,
-  assertFeedbackTables,
-  assertPeopleTable,
-  assertTableRenders,
+  assertKeyCardsMatchTables,
+  assertPageContent,
+  assertPeopleCardsReconcile,
+  assertStatisticsTab,
 } from "../../support/assertions/dashboard/overallAssertions";
-
-test.describe("data dashboard overall tab", () => {
-  test("displays every table for the default month range", async ({ page }) => {
+test.describe("Dashboard page", () => {
+  test("Shows the page title, when the data was last updated, and the 5 headline figures", async ({
+    page,
+  }) => {
     const pages = await new DashboardJourney(page).openOverall();
-
-    await expect(pages.overall.pageHeading()).toHaveText(
-      DATA_DASHBOARD_HEADING,
+    await assertPageContent(page, pages);
+  });
+  test("Shows the 8 topic tabs in the right order, with the first one open", async ({
+    page,
+  }) => {
+    const pages = await new DashboardJourney(page).openOverall();
+    expect(await pages.overall.themeTabTargets()).toEqual(
+      STATISTICS_TABS.map((tab) => tab.id),
     );
-    await pages.overall.assertSelectedRange(EARLIEST_MONTH, currentMonth());
-    await expect(pages.overall.lastUpdated()).toContainText(
-      /last updated on \d{2}\/\d{2}\/\d{4} at \d{1,2}:\d{2}:\d{2}/,
-    );
-
-    for (const table of OVERALL_TABLES) {
-      await assertTableRenders(pages, table);
-    }
+    await expect(page.locator(".govuk-tabs__panel:visible")).toHaveCount(1);
+    await expect(pages.overall.themePanel(STATISTICS_TABS[0])).toBeVisible();
   });
-
-  test("counts and percentages agree with each other", async ({ page }) => {
+  test("Headline figures match the tables, and people using the service plus people who stopped equals everyone signed up", async ({
+    page,
+  }) => {
     const pages = await new DashboardJourney(page).openOverall();
-    assertHasData(await pages.overall.allTotals(), "the Overall tab");
-
-    await assertPeopleTable(pages);
-    await assertCheckInTable(pages);
+    await assertKeyCardsMatchTables(pages);
+    await assertPeopleCardsReconcile(pages);
   });
-
-  test("feedback response counts agree with each other", async ({ page }) => {
-    const pages = await new DashboardJourney(page).openOverall();
-    await assertFeedbackTables(pages);
-  });
+  for (const tab of STATISTICS_TABS) {
+    test(`"${tab.visibleLabel}" tab shows all its tables, with numbers, percentages and times displayed correctly`, async ({
+      page,
+    }) => {
+      const pages = await new DashboardJourney(page).openOverall();
+      await assertStatisticsTab(page, pages, tab);
+    });
+  }
 });
