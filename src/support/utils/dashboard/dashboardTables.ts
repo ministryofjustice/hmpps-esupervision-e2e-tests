@@ -23,7 +23,14 @@ export const assertNoBrokenValues = async (page: Page): Promise<void> => {
 
 export const normalisedTexts = (locator: Locator): Promise<string[]> =>
   locator.evaluateAll((cells) =>
-    cells.map((cell) => (cell.textContent ?? "").replace(/\s+/g, " ").trim()),
+    cells.map((cell) => {
+      // Leave out text that is only there for screen readers
+      const copy = cell.cloneNode(true) as Element;
+      copy
+        .querySelectorAll(".govuk-visually-hidden")
+        .forEach((hidden) => hidden.remove());
+      return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
+    }),
   );
 
 const isZero = (value: string): boolean => {

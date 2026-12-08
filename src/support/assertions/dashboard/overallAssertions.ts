@@ -77,7 +77,7 @@ export const assertStatisticsTab = async (
             await expect(
               percentage,
               `${spec.caption} / ${row.label} percentage`,
-            ).toHaveText("");
+            ).toHaveText("No percentage");
           } else {
             await expect(
               percentage,
