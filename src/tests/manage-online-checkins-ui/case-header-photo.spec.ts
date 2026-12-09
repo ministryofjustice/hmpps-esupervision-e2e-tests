@@ -1,14 +1,13 @@
-import { Page } from "@playwright/test";
+import test, { expect, Page } from "@playwright/test";
 import { env } from "../../config/env";
 import { assertActiveManageCrn } from "../../support/assertions/api/supervisionPackageAPI";
 import CaseBanner from "../../support/pages/manage-online-checkins-ui/caseBanner";
 import { ManageCheckinsPages } from "../../support/pages/manage-online-checkins-ui/manageCheckinsPages";
-import { expect, test } from "../../support/utils/dashboard/dashboardTest";
 import ManageCheckInsJourney from "../../support/journeys/manage-online-checkins-ui/manageCheckinsJourney";
 import { getToken } from "../../api/auth";
 import { getOffenderByCrn } from "../../api/offender";
 
-// The  header photo is checked here, not in assertCaseBanner, because setup pages
+// The header photo is checked here, not in assertCaseBanner, because setup pages
 // show a the header before a photo is uploaded. TEST_ADHOC_CRN is set up
 // (VERIFIED), so it always has a setup photo, and no other test changes it.
 const crn = env.adhocCrn();
