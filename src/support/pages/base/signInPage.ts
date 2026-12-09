@@ -34,6 +34,7 @@ export default class SignInPage {
 }
 
 const SIGN_IN_ATTEMPTS = 3;
+const SIGN_IN_CALLBACK_TIMEOUT = 30000;
 
 /**
  * Waits for sign-in to return to the service, and signs in again if its
@@ -48,7 +49,9 @@ export async function retryFailedSignIn(
 ): Promise<void> {
   const authHost = new URL(env.authUrl()).host;
   for (let attempt = 1; ; attempt++) {
-    await page.waitForURL((url) => url.host !== authHost);
+    await page.waitForURL((url) => url.host !== authHost, {
+      timeout: SIGN_IN_CALLBACK_TIMEOUT,
+    });
     const failed = new URL(page.url()).pathname.endsWith("/sign-in/callback");
     if (!failed || attempt === SIGN_IN_ATTEMPTS) return;
     await page.goto(target);
