@@ -8,7 +8,7 @@ import { getToken } from "../../api/auth";
 import { getOffenderByCrn } from "../../api/offender";
 
 // The header photo is checked here, not in assertCaseBanner, because setup pages
-// show a the header before a photo is uploaded. TEST_ADHOC_CRN is set up
+// show the header before a photo is uploaded. TEST_ADHOC_CRN is set up
 // (VERIFIED), so it always has a setup photo, and no other test changes it.
 const crn = env.adhocCrn();
 
