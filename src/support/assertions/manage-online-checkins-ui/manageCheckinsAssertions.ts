@@ -17,6 +17,12 @@ export const assertCaseBanner = async (
     banner.tierLink(),
     "Case banner should show the case's tier",
   ).toBeVisible();
+  // The header component formats the date of birth ( e.g. "5 March 1999"), so
+  // this catches a raw date, "Invalid DateTime" or a blank after a library update
+  await expect(
+    banner.dob(),
+    "Case banner should show a formatted date of birth",
+  ).toHaveText(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
 };
 
 export const assertManageCheckinsPage = async (
