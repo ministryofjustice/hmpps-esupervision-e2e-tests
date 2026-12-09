@@ -34,23 +34,37 @@ export default class SignInPage {
 }
 
 const SIGN_IN_ATTEMPTS = 3;
+const SIGN_IN_CALLBACK_TIMEOUT = 30000;
 
 /**
- * Waits for sign-in to return to the service, and signs in again if its
- * callback failed. HMPPS Auth's firewall sometimes rejects a service's token
- * request (406), seemingly when the random auth code contains "--", leaving
- * the browser on the service's error page at /sign-in/callback. Going back to
- * the page gets a new code.
+ * Waits for sign-in to leave the auth host, retries failed callbacks and
+ * gives each navigation a bounded timeout. HMPPS Auth's firewall sometimes
+ * rejects a service's token request (406), seemingly when the random auth
+ * code contains "--", leaving the browser on /sign-in/callback. Reopening
+ * the target gets a new code; retries are limited to three attempts.
  */
 export async function retryFailedSignIn(
   page: Page,
   target: string,
 ): Promise<void> {
   const authHost = new URL(env.authUrl()).host;
-  for (let attempt = 1; ; attempt++) {
-    await page.waitForURL((url) => url.host !== authHost);
-    const failed = new URL(page.url()).pathname.endsWith("/sign-in/callback");
-    if (!failed || attempt === SIGN_IN_ATTEMPTS) return;
-    await page.goto(target);
+  for (let attempt = 1; attempt <= SIGN_IN_ATTEMPTS; attempt++) {
+    try {
+      if (attempt > 1) {
+        await page.goto(target, { timeout: SIGN_IN_CALLBACK_TIMEOUT });
+      }
+      await page.waitForURL((url) => url.host !== authHost, {
+        timeout: SIGN_IN_CALLBACK_TIMEOUT,
+      });
+      if (!new URL(page.url()).pathname.endsWith("/sign-in/callback")) return;
+      throw new Error(`Sign-in callback failed: ${page.url()}`);
+    } catch (error) {
+      if (attempt === SIGN_IN_ATTEMPTS) {
+        throw new Error(
+          `Sign-in failed after ${SIGN_IN_ATTEMPTS} attempts. Stuck at ${page.url()}`,
+          { cause: error },
+        );
+      }
+    }
   }
 }
