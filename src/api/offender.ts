@@ -6,6 +6,7 @@ export interface Offender {
   uuid: string;
   status: string;
   currentEvent?: number | null;
+  photoUrl?: string | null;
 }
 
 export const findOffenderByCrn = async (

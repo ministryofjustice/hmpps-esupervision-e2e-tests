@@ -15,6 +15,14 @@ export default class CaseBanner {
     return this.page.locator('[data-qa="crn"]');
   }
 
+  dob(): Locator {
+    return this.page.locator('.person-header [data-qa="dob"]');
+  }
+
+  photo(): Locator {
+    return this.page.locator(".person-header img").first();
+  }
+
   tierLink(): Locator {
     return this.page
       .locator(".person-header")
