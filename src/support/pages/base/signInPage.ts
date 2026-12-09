@@ -50,27 +50,21 @@ export async function retryFailedSignIn(
   const authHost = new URL(env.authUrl()).host;
   for (let attempt = 1; attempt <= SIGN_IN_ATTEMPTS; attempt++) {
     try {
+      if (attempt > 1) {
+        await page.goto(target, { timeout: SIGN_IN_CALLBACK_TIMEOUT });
+      }
       await page.waitForURL((url) => url.host !== authHost, {
         timeout: SIGN_IN_CALLBACK_TIMEOUT,
       });
+      if (!new URL(page.url()).pathname.endsWith("/sign-in/callback")) return;
+      throw new Error(`Sign-in callback failed: ${page.url()}`);
     } catch (error) {
       if (attempt === SIGN_IN_ATTEMPTS) {
         throw new Error(
-          `Sign-in callback did not leave the auth host after ${SIGN_IN_ATTEMPTS} attempts. Stuck at ${page.url()}`,
+          `Sign-in failed after ${SIGN_IN_ATTEMPTS} attempts. Stuck at ${page.url()}`,
           { cause: error },
         );
       }
-      await page.goto(target);
-      continue;
     }
-
-    const failed = new URL(page.url()).pathname.endsWith("/sign-in/callback");
-    if (!failed) return;
-    if (attempt === SIGN_IN_ATTEMPTS) {
-      throw new Error(
-        `Sign-in callback failed after ${SIGN_IN_ATTEMPTS} attempts: ${page.url()}`,
-      );
-    }
-    await page.goto(target);
   }
 }
