@@ -9,11 +9,6 @@ export const STATISTICS_PAGE = {
 } as const;
 export const STATISTICS_FORMATS = {
   count: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)\s*$/,
-  // Known issue: active users can be negative (people signed up minus people
-  // stopped in the period). Allowed only for that figure until the separate
-  // ticket fixes it - then switch those back to "count".
-  countMayBeNegative: /^\s*-?(?:\d+|\d{1,3}(?:,\d{3})+)\s*$/,
-  percentageMayBeNegative: /^\s*-?(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{2}%\s*$/,
   average: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\s*$/,
   duration: /^\s*\d+h\s+\d+m\s+\d+s\s*$/,
   percentage: /^\s*(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{2}%\s*$/,
@@ -22,9 +17,9 @@ export const STATISTICS_DURATION_OR_NOT_AVAILABLE = new RegExp(
   `(?:${STATISTICS_FORMATS.duration.source})|(?:^\\s*${STATISTICS_NOT_AVAILABLE}\\s*$)`,
 );
 export type StatisticsValueFormat =
-  "count" | "countMayBeNegative" | "average" | "duration" | "notAvailable";
+  "count" | "average" | "duration" | "notAvailable";
 export type StatisticsPercentageFormat =
-  "percentage" | "percentageMayBeNegative" | "blank" | "notAvailable";
+  "percentage" | "blank" | "notAvailable";
 export interface StatisticsRow {
   label: string;
   valueFormat: StatisticsValueFormat;
@@ -81,7 +76,7 @@ const table = (
 });
 export interface StatisticsCard {
   label: string;
-  valueFormat: "count" | "countMayBeNegative";
+  valueFormat: "count";
   table?: {
     caption: string;
     row: string;
@@ -114,7 +109,7 @@ export const STATISTICS_CARDS: StatisticsCard[] = [
   },
   {
     label: "people actively using the service",
-    valueFormat: "countMayBeNegative", // known issue, see STATISTICS_FORMATS
+    valueFormat: "count",
     table: {
       caption: "People signed up and using the service",
       row: "Number of people actively using the service",
@@ -172,12 +167,7 @@ export const STATISTICS_TABS: StatisticsTab[] = [
         "People signed up and using the service",
         [
           count("Number of people signed up to the service"),
-          {
-            // Known issue: can be negative, see STATISTICS_FORMATS
-            label: "Number of people actively using the service",
-            valueFormat: "countMayBeNegative",
-            percentageFormat: "percentageMayBeNegative",
-          },
+          count("Number of people actively using the service", "percentage"),
         ],
         "Percentage of people",
         "Total",

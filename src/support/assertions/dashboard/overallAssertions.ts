@@ -82,11 +82,7 @@ export const assertStatisticsTab = async (
             await expect(
               percentage,
               `${spec.caption} / ${row.label} percentage`,
-            ).toHaveText(
-              row.percentageFormat === "percentageMayBeNegative"
-                ? STATISTICS_FORMATS.percentageMayBeNegative
-                : STATISTICS_FORMATS.percentage,
-            );
+            ).toHaveText(STATISTICS_FORMATS.percentage);
             let denominator: number;
             if (spec.percentageDenominatorRows?.length) {
               denominator = spec.percentageDenominatorRows.reduce(
@@ -223,9 +219,7 @@ export const statisticsCountSnapshot = async (
     for (const spec of tab.tables) {
       const table = pages.overall.table(spec.caption, panel);
       for (const row of spec.rows.filter(
-        (candidate) =>
-          candidate.valueFormat === "count" ||
-          candidate.valueFormat === "countMayBeNegative",
+        (candidate) => candidate.valueFormat === "count",
       )) {
         counts[`${tab.id}:${spec.caption}:${row.label}`] = await text(
           table.totalCell(row.label),

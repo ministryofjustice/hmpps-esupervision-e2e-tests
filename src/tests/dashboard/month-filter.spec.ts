@@ -4,6 +4,7 @@ import {
   STATISTICS_FILTERS,
   STATISTICS_TABS,
   STATISTICS_MONTHLY_SUM_CARD_LABELS,
+  STATISTICS_PEOPLE_CARD_RELATION,
 } from "../../data/dashboard/statisticsDashboard";
 import {
   statisticsUpdatedAt,
@@ -133,6 +134,30 @@ test.describe("Filters: choosing dates", () => {
       expect(sum[card], `${card}: months added up`).toBe(total[card]);
     }
   });
+
+  test("People figures are totals up to end date, so the start date doesn't change them", async ({
+    page,
+  }) => {
+    const journey = new DashboardJourney(page);
+    const [month] = lastCompleteMonths(1);
+    const people = Object.values(STATISTICS_PEOPLE_CARD_RELATION);
+    const oneMonth = await statisticsCardSnapshot(
+      await journey.openOverall(month, month),
+    );
+    assertHasData(
+      people.map((card) => String(oneMonth[card])),
+      "people figures",
+    );
+    const fromStart = await statisticsCardSnapshot(
+      await journey.openOverall(DEFAULT_FROM, month),
+    );
+    for (const card of people) {
+      expect(fromStart[card], `${card}: same whatever the start date`).toBe(
+        oneMonth[card],
+      );
+    }
+  });
+
   test("A start date after the end date shows an error, and fixing the dates shows the right figures", async ({
     page,
   }) => {
@@ -167,6 +192,8 @@ test.describe("Filters: choosing dates", () => {
     const corrected = await statisticsCardSnapshot(pages);
     const correctedUpdatedAt = await statisticsUpdatedAt(pages);
     const direct = await journey.openOverall(DEFAULT_FROM, end, region.value);
+    await direct.overall.assertSelectedRange(DEFAULT_FROM, end);
+    await direct.overall.assertSelectedRegion(region.value);
     expect(
       await statisticsUpdatedAt(direct),
       "statistics refreshed during the test - rerun",
